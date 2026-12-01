@@ -1096,3 +1096,192 @@
 
     // --- LOBBY & ONLINE EVENTS ---
     el.soloModeSelect.addEventListener('change', renderLobbyPBs);
+    el.soloSizeSelect.addEventListener('change', renderLobbyPBs);
+    el.playSoloBtn.addEventListener('click', startSoloGame);
+    el.soloAgainBtn.addEventListener('click', startSoloGame);
+    el.soloRestartBtn.addEventListener('click', startSoloGame);
+
+    el.clearPbBtn.addEventListener('click', () => {
+      saveRecords({});
+      renderLobbyPBs();
+      showToast('Personal bests cleared.');
+    });
+
+    function requireSocket() {
+      if (!socket) {
+        showToast('Online server missing. Make sure Render is using a Web Service running server.js!', true);
+        return false;
+      }
+      if (!socket.connected) {
+        showToast('Still connecting to server (Render takes ~30s to wake up)...', true);
+        return false;
+      }
+      return true;
+    }
+
+    el.createBtn.addEventListener('click', () => {
+      if (!requireSocket()) return;
+      isSoloMode = false;
+      const name = el.playerNameInput.value.trim() || 'Oliver';
+      const mode = el.modeSelect.value;
+      const numBaskets = parseInt(el.sizeSelect.value, 10);
+      socket.emit('createRoom', { name, numBaskets, mode });
+    });
+
+    function joinRoom() {
+      if (!requireSocket()) return;
+      const code = el.roomCodeInput.value.trim().toUpperCase();
+      if (code.length !== 4) return showToast('Enter a 4-letter room code.', true);
+      isSoloMode = false;
+      const name = el.playerNameInput.value.trim() || 'Player';
+      socket.emit('joinRoom', { code, name });
+    }
+
+    el.joinBtn.addEventListener('click', joinRoom);
+    el.roomCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') joinRoom();
+    });
+
+    el.copyCodeBtn.addEventListener('click', async () => {
+      if (!currentState) return;
+      try {
+        await navigator.clipboard.writeText(currentState.code);
+        showToast(`Copied ${currentState.code}!`);
+      } catch {
+        showToast(`Code: ${currentState.code}`);
+      }
+    });
+
+    el.startGameBtn.addEventListener('click', () => socket?.emit('startGame'));
+    el.rematchBtn.addEventListener('click', () => socket?.emit('rematch'));
+    el.backLobbyBtn.addEventListener('click', () => socket?.emit('backToLobby'));
+    el.leaveWaitBtn.addEventListener('click', leaveToLobby);
+    el.leaveGameBtn.addEventListener('click', leaveToLobby);
+    el.leaveWinBtn.addEventListener('click', leaveToLobby);
+
+    if (socket) {
+      socket.on('connect', updateServerStatus);
+      socket.on('disconnect', updateServerStatus);
+      socket.on('connect_error', updateServerStatus);
+      socket.on('errorMsg', (msg) => showToast(msg, true));
+      socket.on('infoMsg', (msg) => showToast(msg, false));
+
+      socket.on('gameState', (state) => {
+        if (isSoloMode) return;
+        if (!Array.isArray(state.players)) {
+          showToast('Old server.js is running! Update server.js on GitHub & redeploy Render.', true);
+          return;
+        }
+        currentState = state;
+        if (!state.started) {
+          renderWaiting(state);
+          showView('waiting');
+          return;
+        }
+        showView('game');
+        renderOnlineGame(state);
+      });
+    }
+
+    function renderWaiting(state) {
+      el.waitCount.textContent = state.players.length;
+      el.waitingCode.textContent = state.code;
+      el.rosterList.innerHTML = '';
+
+      state.players.forEach((p) => {
+        const chip = document.createElement('div');
+        chip.className = 'roster-chip' + (p.index === state.playerIndex ? ' me' : '');
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = p.name;
+        const badge = document.createElement('span');
+        badge.textContent = p.isHost ? '👑' : '🤖';
+        chip.append(nameSpan, badge);
+        el.rosterList.appendChild(chip);
+      });
+
+      if (state.you.isHost) {
+        el.startGameBtn.classList.remove('hidden');
+        el.startGameBtn.disabled = state.players.length < 2;
+        el.waitHint.textContent = state.players.length < 2
+          ? 'Waiting for at least 1 more player to join...'
+          : 'Ready! Start now or wait for up to 8 players.';
+      } else {
+        el.startGameBtn.classList.add('hidden');
+        el.waitHint.textContent = 'Waiting for the host to start the race...';
+      }
+    }
+
+    function renderOnlineGame(state) {
+      el.roomCodeTag.textContent = state.code;
+      el.roomCodeTag.className = 'tag code';
+      el.modeTag.textContent = state.mode === 'labeled' ? 'Labeled' : 'Classic';
+      el.mySwaps.textContent = state.you.swaps;
+
+      el.soloClockWrap.classList.add('hidden');
+      el.soloRestartBtn.classList.add('hidden');
+      el.soloStrip.classList.add('hidden');
+      el.raceStrip.classList.remove('hidden');
+
+      const sorted = [...state.players].sort((a, b) => b.completedCount - a.completedCount);
+      const topScore = sorted[0]?.completedCount || 0;
+      el.raceStrip.innerHTML = '';
+
+      sorted.forEach((p) => {
+        const pill = document.createElement('span');
+        pill.className = 'racer-pill';
+        if (p.index === state.playerIndex) pill.classList.add('me');
+        else if (p.completedCount === topScore && topScore > 0) pill.classList.add('lead');
+        if (!p.connected) pill.classList.add('offline');
+
+        const prefix = p.index === state.playerIndex ? '🤖 ' : '';
+        pill.textContent = `${prefix}${p.name} ${p.completedCount}/${state.numBaskets}`;
+        el.raceStrip.appendChild(pill);
+      });
+
+      if (state.winner !== null) {
+        el.winnerActions.classList.remove('hidden');
+        el.soloAgainBtn.classList.add('hidden');
+        el.rematchBtn.classList.toggle('hidden', !state.you.isHost);
+        el.backLobbyBtn.classList.toggle('hidden', !state.you.isHost);
+
+        if (state.winner.playerIndex === state.playerIndex) {
+          el.statusMsg.textContent = `🎉 PILES! You won in ${state.winner.swaps} swaps!`;
+          el.statusMsg.className = 'status-msg win';
+        } else {
+          el.statusMsg.textContent = `🏆 ${state.winner.name} finished all baskets first!`;
+          el.statusMsg.className = 'status-msg lose';
+        }
+      } else {
+        el.winnerActions.classList.add('hidden');
+        if (state.you.pendingSwap) {
+          el.statusMsg.textContent = `Tap 1 item in the Center Pile ↑ for Basket #${state.you.openBasket + 1}`;
+          el.statusMsg.className = 'status-msg warn';
+        } else if (state.you.openBasket !== null) {
+          el.statusMsg.textContent = `Basket #${state.you.openBasket + 1} open — tap an item to swap out`;
+          el.statusMsg.className = 'status-msg';
+        } else {
+          el.statusMsg.textContent = 'Tap any basket square below to peek inside!';
+          el.statusMsg.className = 'status-msg';
+        }
+      }
+
+      el.centerTitle.textContent = '🧺 Shared Center Pile';
+      renderBoardShared({
+        mode: state.mode,
+        numBaskets: state.numBaskets,
+        center: state.center,
+        baskets: state.you.baskets,
+        openBasket: state.you.openBasket,
+        pendingSwap: state.you.pendingSwap,
+        finished: state.winner !== null,
+        onPickCenter: (uid) => socket.emit('pickFromCenter', { itemUid: uid }),
+        onDropBasket: (uid) => socket.emit('dropToCenter', { itemUid: uid }),
+        onOpenBasket: (bIdx) => socket.emit('openBasket', { basketIdx: bIdx })
+      });
+    }
+
+    updateServerStatus();
+    renderLobbyPBs();
+  </script>
+</body>
+</html>
