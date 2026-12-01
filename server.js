@@ -4,9 +4,15 @@ const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+  cors: { origin: '*' }
+});
 
 app.use(express.static('public'));
+
+app.get('/health', (req, res) => {
+  res.json({ ok: true, version: '2-8-players', rooms: rooms.size });
+});
 
 const MAX_PLAYERS = 8;
 
@@ -26,7 +32,7 @@ const BASE_ITEMS = [
   { id: 'tie',    name: 'Tie',    emoji: '👔' }
 ];
 
-// 13 base items x 4 themes = 52 distinct sets (8 players x 6 baskets + 1 = 49 needed)
+// 13 base items x 4 themes = 52 sets (8 players x 6 baskets + 1 = 49 needed)
 const ALL_SETS = [];
 for (let theme = 0; theme < 4; theme++) {
   for (const item of BASE_ITEMS) {
@@ -62,7 +68,6 @@ function reindexPlayers(room) {
 }
 
 function dealRoom(room) {
-  // Remove any players who disconnected before starting a new round
   room.players = room.players.filter(p => p.connected);
   reindexPlayers(room);
 
@@ -79,7 +84,6 @@ function dealRoom(room) {
     }
   }
 
-  // Ensure no basket starts pre-solved
   let valid = false;
   while (!valid) {
     deck = shuffle(deck);
@@ -176,7 +180,7 @@ function emitRoomNotice(room, msg, isError = false) {
 }
 
 io.on('connection', (socket) => {
-  socket.on('createRoom', ({ name, numBaskets = 6, mode = 'classic' }) => {
+  socket.on('createRoom', ({ name, numBaskets = 6, mode = 'classic' } = {}) => {
     const code = generateCode();
     const room = {
       code,
@@ -202,7 +206,7 @@ io.on('connection', (socket) => {
     broadcastRoom(room);
   });
 
-  socket.on('joinRoom', ({ code, name }) => {
+  socket.on('joinRoom', ({ code, name } = {}) => {
     const cleanCode = (code || '').trim().toUpperCase();
     const room = rooms.get(cleanCode);
     if (!room) return socket.emit('errorMsg', 'Room not found.');
@@ -326,7 +330,6 @@ io.on('connection', (socket) => {
     if (!leaver) return;
 
     if (!room.started) {
-      // In waiting room: remove completely and shift host if needed
       room.players.splice(pIdx, 1);
       if (room.players.length === 0) {
         rooms.delete(room.code);
@@ -336,7 +339,6 @@ io.on('connection', (socket) => {
       reindexPlayers(room);
       broadcastRoom(room);
     } else {
-      // Mid-game: keep indices stable, mark offline
       leaver.connected = false;
       const aliveIdx = room.players.findIndex(p => p.connected);
       if (aliveIdx === -1) {
@@ -351,4 +353,6 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Oliver's Piles (2-8 players) running on http://localhost:${PORT}`));
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Oliver's Piles (2-8 players) running on port ${PORT}`);
+});
