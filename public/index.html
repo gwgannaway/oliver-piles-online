@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Oliver's Piles — Online 2-Player</title>
   <style>
     :root {
@@ -29,26 +29,26 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
-      padding: 16px;
+      padding: 8px 10px 18px;
     }
 
     .app {
       width: 100%;
-      max-width: 980px;
+      max-width: 780px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 8px;
     }
 
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
 
     h1, h2, h3 { margin: 0; }
@@ -58,17 +58,18 @@
       font: inherit;
       border-radius: 9px;
       border: 1px solid var(--border);
-      padding: 10px 14px;
-      font-size: 0.95rem;
+      padding: 10px 12px;
+      font-size: 16px; /* Prevents iOS auto-zoom on focus */
+      touch-action: manipulation;
     }
 
     button {
       cursor: pointer;
       background: #fff;
       font-weight: 600;
-      transition: transform 0.08s ease, opacity 0.15s ease;
+      transition: transform 0.08s ease;
     }
-    button:active { transform: scale(0.98); }
+    button:active { transform: scale(0.97); }
     button.primary {
       background: var(--accent);
       color: #fff;
@@ -82,67 +83,65 @@
     button.ghost {
       background: transparent;
       color: var(--muted);
+      font-size: 0.85rem;
+      padding: 6px 10px;
     }
 
     /* Toast */
     .toast {
       position: fixed;
-      top: 16px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
       background: #1e293b;
       color: #fff;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 999px;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       font-weight: 600;
       z-index: 1000;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
-      transition: opacity 0.2s ease;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+      max-width: 90vw;
+      text-align: center;
     }
     .toast.error { background: var(--danger); }
 
     /* Lobby */
     .lobby-header {
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .lobby-header p {
       color: var(--muted);
       margin: 6px 0 0;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
     }
-
     .name-row {
       max-width: 420px;
-      margin: 0 auto 18px;
+      margin: 0 auto 14px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .name-row label {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       color: var(--muted);
     }
-
     .lobby-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
     }
-
     .lobby-box {
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px;
       background: #f8fafc;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
-    .lobby-box h3 { font-size: 1.05rem; }
-
     .code-input {
       text-transform: uppercase;
       letter-spacing: 0.2em;
@@ -151,263 +150,278 @@
       font-size: 1.2rem;
     }
 
-    /* Waiting Screen */
+    /* Waiting Room */
     .waiting-box {
       text-align: center;
-      padding: 36px 20px;
+      padding: 28px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
     .room-code-pill {
-      font-size: 2.2rem;
+      font-size: 2rem;
       font-weight: 900;
       letter-spacing: 0.22em;
       background: var(--accent-soft);
       color: var(--accent);
-      padding: 12px 24px;
-      border-radius: 14px;
+      padding: 10px 22px;
+      border-radius: 12px;
       border: 2px dashed var(--accent);
       user-select: all;
     }
 
-    /* Game Top Bar & Opponent Strip */
-    .top-bar {
+    /* Compact Game Header + Opponent Bar */
+    .compact-header {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+    }
+    .top-row {
+      display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
     }
-
     .room-meta {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.85rem;
     }
     .tag {
-      font-size: 0.8rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 3px 8px;
       border-radius: 999px;
       background: #e2e8f0;
       color: #334155;
     }
     .tag.code { background: var(--accent-soft); color: var(--accent); }
 
-    .opponent-bar {
+    .opp-row {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
       background: var(--opp-soft);
-      border-color: #c4b5fd;
-      padding: 12px 16px;
-    }
-    .opp-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
       font-weight: 700;
       color: #4c1d95;
     }
     .opp-pips {
       display: flex;
-      gap: 6px;
-      align-items: center;
+      gap: 4px;
     }
     .opp-pip {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 2px solid #a78bfa;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1.5px solid #a78bfa;
       background: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #5b21b6;
+      font-size: 0.68rem;
     }
-    .opp-pip.active {
-      background: var(--opp);
-      color: #fff;
-      border-color: var(--opp);
-    }
-    .opp-pip.done {
-      background: var(--success);
-      border-color: var(--success);
-      color: #fff;
-    }
+    .opp-pip.active { background: var(--opp); color: #fff; border-color: var(--opp); }
+    .opp-pip.done { background: var(--success); color: #fff; border-color: var(--success); }
 
-    /* Status & Win Banner */
-    .status-strip {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 16px;
-    }
+    /* Status Pill */
     .status-msg {
       font-weight: 700;
-      font-size: 0.95rem;
-      padding: 6px 12px;
+      font-size: 0.82rem;
+      padding: 6px 10px;
       border-radius: 8px;
       background: var(--accent-soft);
       color: #1d4ed8;
+      text-align: center;
     }
     .status-msg.warn { background: var(--warn-soft); color: #92400e; }
     .status-msg.win { background: var(--success-soft); color: #166534; }
     .status-msg.lose { background: var(--danger-soft); color: #991b1b; }
 
-    /* Center Bin */
-    .center-bin {
-      border: 2px dashed #64748b;
-      background: #fff;
-      border-radius: 14px;
-      padding: 14px;
-      text-align: center;
-    }
-    .center-bin.pick-ready {
-      border-color: var(--warn);
-      background: #fffbeb;
-      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
-    }
-    .center-bin h3 {
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .center-cards {
+    .winner-actions {
       display: flex;
-      flex-wrap: wrap;
       justify-content: center;
       gap: 10px;
-      min-height: 74px;
     }
 
-    /* Baskets */
-    .baskets-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
+    /* Sticky Center Swap Bin (Always Visible!) */
+    .center-sticky {
+      position: sticky;
+      top: 6px;
+      z-index: 40;
+      background: #ffffff;
+      border: 2px dashed #64748b;
+      border-radius: 12px;
+      padding: 8px 8px 10px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
     }
-
-    .basket {
-      background: var(--card);
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: transform 0.12s ease, border-color 0.12s ease;
+    .center-sticky.pick-ready {
+      border-color: var(--warn);
+      background: #fffbeb;
+      box-shadow: 0 4px 16px rgba(217, 119, 6, 0.25);
     }
-    .basket.closed { cursor: pointer; }
-    .basket.closed:hover {
-      border-color: var(--accent);
-      transform: translateY(-2px);
-    }
-    .basket.open {
-      border-color: var(--accent);
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.15);
-    }
-    .basket.completed {
-      border-color: var(--success);
-      background: #f0fdf4;
-    }
-
-    .basket-head {
+    .zone-label {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .cards-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
       gap: 6px;
     }
-    .badge-oliver {
-      background: var(--accent);
-      color: #fff;
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .badge-done {
-      background: var(--success);
-      color: #fff;
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
 
-    .slots {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      min-height: 138px;
-    }
-
-    .item-card {
-      border: 1px solid var(--border);
-      border-radius: 10px;
+    .item-tile {
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
       background: #f8fafc;
-      min-height: 64px;
-      min-width: 76px;
-      padding: 6px;
+      width: 58px;
+      height: 58px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
       user-select: none;
-      transition: transform 0.1s ease, background 0.1s ease, border-color 0.1s ease;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, border-color 0.08s ease, background 0.08s ease;
     }
-    .item-card.clickable {
+    .item-tile.clickable {
       cursor: pointer;
       background: #fff;
       border-color: #93c5fd;
     }
-    .item-card.clickable:hover {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      transform: translateY(-2px);
+    .item-tile.clickable:active { transform: scale(0.94); }
+    @media (hover: hover) {
+      .item-tile.clickable:hover {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        transform: translateY(-2px);
+      }
     }
-    .center-bin.pick-ready .item-card.clickable {
-      border-color: #fbbf24;
+    .center-sticky.pick-ready .item-tile.clickable {
+      border-color: #f59e0b;
+      background: #fff;
     }
-    .center-bin.pick-ready .item-card.clickable:hover {
-      background: var(--warn-soft);
-      border-color: var(--warn);
-    }
-    .item-card.hidden-item {
-      background: repeating-linear-gradient(
-        45deg, #e2e8f0, #e2e8f0 6px, #cbd5e1 6px, #cbd5e1 12px
-      );
-      font-weight: 800;
-      font-size: 1.2rem;
-      color: #475569;
+    .item-tile .emoji { font-size: 1.45rem; line-height: 1; }
+    .item-tile .label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--text);
+      max-width: 54px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .emoji { font-size: 1.5rem; line-height: 1; }
-    .label { font-size: 0.74rem; font-weight: 600; }
-    .basket-foot {
+    /* Open Basket Tray (Right below Center Bin) */
+    .open-tray {
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 8px 10px 10px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .open-tray.empty {
+      border-style: dashed;
+      border-color: var(--border);
+      background: #f8fafc;
+      color: var(--muted);
       text-align: center;
-      font-size: 0.76rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .open-tray .cards-row {
+      gap: 8px;
+    }
+    .open-tray .item-tile {
+      width: 66px;
+      height: 62px;
+    }
+
+    /* Compact Basket Square Buttons */
+    .baskets-grid {
+      display: grid;
+      gap: 8px;
+    }
+    .baskets-grid.count-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .baskets-grid.count-6 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    @media (min-width: 620px) {
+      .baskets-grid.count-6 {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .basket-sq {
+      aspect-ratio: 1 / 1;
+      max-height: 92px;
+      width: 100%;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      position: relative;
+      transition: transform 0.08s ease, border-color 0.1s ease, background 0.1s ease;
+    }
+    .basket-sq:active { transform: scale(0.95); }
+    .basket-sq.open {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2);
+    }
+    .basket-sq.completed {
+      border-color: var(--success);
+      background: var(--success-soft);
+      cursor: default;
+    }
+    .basket-sq.locked {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .basket-sq .sq-num {
+      font-size: 0.72rem;
+      font-weight: 800;
       color: var(--muted);
     }
-
-    .winner-actions {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin-top: 6px;
+    .basket-sq.open .sq-num { color: #1d4ed8; }
+    .basket-sq.completed .sq-num { color: #166534; }
+    .basket-sq .sq-icon {
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+    .basket-sq .sq-sub {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--muted);
     }
   </style>
 </head>
@@ -418,8 +432,8 @@
     <!-- LOBBY VIEW -->
     <section id="lobbyView" class="panel">
       <div class="lobby-header">
-        <h1>🤖 Oliver's Piles — Online Race</h1>
-        <p>Sort all your baskets before your opponent does. Shared center bin, one basket &amp; one swap at a time!</p>
+        <h1>🤖 Oliver's Piles</h1>
+        <p>Online 2-player race! Open one basket &amp; swap one item at a time.</p>
       </div>
 
       <div class="name-row">
@@ -429,7 +443,7 @@
 
       <div class="lobby-grid">
         <div class="lobby-box">
-          <h3>Create a New Room</h3>
+          <h3>Create Room</h3>
           <select id="modeSelect">
             <option value="classic">Classic Piles (Any Set of 4)</option>
             <option value="labeled">Labeled Baskets</option>
@@ -442,17 +456,17 @@
         </div>
 
         <div class="lobby-box">
-          <h3>Join an Existing Room</h3>
+          <h3>Join Room</h3>
           <input id="roomCodeInput" class="code-input" type="text" maxlength="4" placeholder="CODE" />
           <button id="joinBtn" class="purple">Join Room</button>
         </div>
       </div>
     </section>
 
-    <!-- WAITING ROOM VIEW -->
+    <!-- WAITING VIEW -->
     <section id="waitingView" class="panel waiting-box hidden">
       <h2>Waiting for Opponent...</h2>
-      <p style="color: var(--muted); margin: 0;">Share this 4-letter room code with your friend:</p>
+      <p style="color: var(--muted); margin: 0; font-size: 0.9rem;">Share this 4-letter code:</p>
       <div id="waitingCode" class="room-code-pill">----</div>
       <div style="display: flex; gap: 10px;">
         <button id="copyCodeBtn" class="primary">Copy Code</button>
@@ -461,55 +475,59 @@
     </section>
 
     <!-- GAME VIEW -->
-    <section id="gameView" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
-      <div class="panel top-bar">
-        <div class="room-meta">
-          <strong>🤖 Oliver's Piles</strong>
-          <span id="roomCodeTag" class="tag code">ROOM: ----</span>
-          <span id="modeTag" class="tag">Classic</span>
+    <section id="gameView" class="hidden" style="display: flex; flex-direction: column; gap: 8px;">
+      <!-- Compact Header & Opponent Progress -->
+      <div class="panel compact-header">
+        <div class="top-row">
+          <div class="room-meta">
+            <span id="roomCodeTag" class="tag code">----</span>
+            <span id="modeTag" class="tag">Classic</span>
+            <span style="font-size: 0.8rem; font-weight: 700;">Swaps: <span id="mySwaps">0</span></span>
+          </div>
+          <button id="leaveGameBtn" class="ghost">Leave</button>
         </div>
-        <button id="leaveGameBtn" class="ghost" style="padding: 6px 12px;">Leave Room</button>
-      </div>
 
-      <div class="panel opponent-bar">
-        <div class="opp-info">
-          <span>🦾 <span id="oppName">Opponent</span></span>
-          <span class="tag" style="background: #fff;">Swaps: <span id="oppSwaps">0</span></span>
-          <span class="tag" style="background: #fff;">Done: <span id="oppDone">0/6</span></span>
-        </div>
-        <div id="oppPips" class="opp-pips" title="Opponent's baskets"></div>
-      </div>
-
-      <div class="panel status-strip">
-        <div id="statusMsg" class="status-msg">Click any closed basket to open it!</div>
-        <div style="font-size: 0.9rem;">
-          Your Swaps: <strong id="mySwaps">0</strong>
+        <div class="opp-row">
+          <span>🦾 <span id="oppName">Opponent</span> (<span id="oppDone">0/6</span>)</span>
+          <div id="oppPips" class="opp-pips"></div>
         </div>
       </div>
 
+      <!-- Status & Win Actions -->
+      <div id="statusMsg" class="status-msg">Tap a basket square below to peek!</div>
       <div id="winnerActions" class="winner-actions hidden">
         <button id="rematchBtn" class="primary">Play Rematch</button>
-        <button id="leaveWinBtn" class="ghost">Back to Lobby</button>
+        <button id="leaveWinBtn" class="ghost">Lobby</button>
       </div>
 
-      <div id="centerBin" class="center-bin">
-        <h3>🧺 Shared Center Swap Bin (<span id="centerCount">4</span> items)</h3>
-        <div id="centerCards" class="center-cards"></div>
+      <!-- ALWAYS-VISIBLE SHARED CENTER BIN -->
+      <div id="centerBin" class="center-sticky">
+        <div class="zone-label">
+          <span>🧺 Shared Center Pile</span>
+          <span id="centerHint">4 items</span>
+        </div>
+        <div id="centerCards" class="cards-row"></div>
       </div>
 
-      <div id="basketsGrid" class="baskets-grid"></div>
+      <!-- ACTIVE OPEN BASKET TRAY -->
+      <div id="openTray" class="open-tray empty">
+        🤖 Tap a basket square below to open it!
+      </div>
+
+      <!-- COMPACT BASKET SQUARES -->
+      <div id="basketsGrid" class="baskets-grid count-6"></div>
     </section>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const CLOTHING_TYPES = [
-      { id: 'shirt',   name: 'T-Shirt', emoji: '👕' },
+      { id: 'shirt',   name: 'Shirt',   emoji: '👕' },
       { id: 'socks',   name: 'Socks',   emoji: '🧦' },
       { id: 'jeans',   name: 'Jeans',   emoji: '👖' },
       { id: 'hat',     name: 'Cap',     emoji: '🧢' },
       { id: 'dress',   name: 'Dress',   emoji: '👗' },
-      { id: 'shoe',    name: 'Sneaker', emoji: '👟' },
+      { id: 'shoe',    name: 'Shoe',    emoji: '👟' },
       { id: 'scarf',   name: 'Scarf',   emoji: '🧣' },
       { id: 'coat',    name: 'Coat',    emoji: '🧥' },
       { id: 'gloves',  name: 'Gloves',  emoji: '🧤' },
@@ -545,14 +563,14 @@
       roomCodeTag: document.getElementById('roomCodeTag'),
       modeTag: document.getElementById('modeTag'),
       oppName: document.getElementById('oppName'),
-      oppSwaps: document.getElementById('oppSwaps'),
       oppDone: document.getElementById('oppDone'),
       oppPips: document.getElementById('oppPips'),
       statusMsg: document.getElementById('statusMsg'),
       mySwaps: document.getElementById('mySwaps'),
       centerBin: document.getElementById('centerBin'),
-      centerCount: document.getElementById('centerCount'),
+      centerHint: document.getElementById('centerHint'),
       centerCards: document.getElementById('centerCards'),
+      openTray: document.getElementById('openTray'),
       basketsGrid: document.getElementById('basketsGrid')
     };
 
@@ -560,7 +578,7 @@
       el.toast.textContent = msg;
       el.toast.className = 'toast' + (isError ? ' error' : '');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2600);
+      toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2400);
     }
 
     function showView(viewName) {
@@ -576,7 +594,6 @@
       showView('lobby');
     }
 
-    // Lobby Events
     el.createBtn.addEventListener('click', () => {
       const name = el.playerNameInput.value.trim() || 'Oliver';
       const mode = el.modeSelect.value;
@@ -586,9 +603,7 @@
 
     function joinRoom() {
       const code = el.roomCodeInput.value.trim().toUpperCase();
-      if (code.length !== 4) {
-        return showToast('Enter a 4-letter room code.', true);
-      }
+      if (code.length !== 4) return showToast('Enter a 4-letter room code.', true);
       const name = el.playerNameInput.value.trim() || 'Rival';
       socket.emit('joinRoom', { code, name });
     }
@@ -602,9 +617,9 @@
       if (!currentState) return;
       try {
         await navigator.clipboard.writeText(currentState.code);
-        showToast(`Copied room code ${currentState.code}!`);
+        showToast(`Copied ${currentState.code}!`);
       } catch {
-        showToast(`Room code: ${currentState.code}`);
+        showToast(`Code: ${currentState.code}`);
       }
     });
 
@@ -613,7 +628,6 @@
     el.leaveWinBtn.addEventListener('click', leaveRoom);
     el.rematchBtn.addEventListener('click', () => socket.emit('rematch'));
 
-    // Socket Listeners
     socket.on('errorMsg', (msg) => {
       showToast(msg, true);
       if (msg === 'Opponent disconnected.') {
@@ -632,14 +646,28 @@
       renderGame(state);
     });
 
-    function renderGame(state) {
-      el.roomCodeTag.textContent = `ROOM: ${state.code}`;
-      el.modeTag.textContent = state.mode === 'labeled' ? 'Labeled Baskets' : 'Classic Piles';
+    function createItemTile(item, clickable, onClick) {
+      const info = typeMap[item.type];
+      const tile = document.createElement('div');
+      tile.className = 'item-tile' + (clickable ? ' clickable' : '');
+      if (clickable && onClick) {
+        tile.addEventListener('click', onClick);
+      }
+      tile.innerHTML = `
+        <div class="emoji">${info.emoji}</div>
+        <div class="label">${info.name}</div>
+      `;
+      return tile;
+    }
 
-      // Opponent bar
+    function renderGame(state) {
+      el.roomCodeTag.textContent = state.code;
+      el.modeTag.textContent = state.mode === 'labeled' ? 'Labeled' : 'Classic';
+      el.mySwaps.textContent = state.you.swaps;
+
+      // Opponent strip
       if (state.opponent) {
         el.oppName.textContent = state.opponent.name;
-        el.oppSwaps.textContent = state.opponent.swaps;
         el.oppDone.textContent = `${state.opponent.completedCount}/${state.numBaskets}`;
         el.oppPips.innerHTML = '';
         state.opponent.baskets.forEach((b, idx) => {
@@ -658,12 +686,11 @@
         });
       }
 
-      // Status & Winner state
-      el.mySwaps.textContent = state.you.swaps;
+      // Status message & winner actions
       if (state.winner !== null) {
         el.winnerActions.classList.remove('hidden');
         if (state.winner === state.playerIndex) {
-          el.statusMsg.textContent = `🎉 PILES! You beat ${state.opponent.name} in ${state.you.swaps} swaps!`;
+          el.statusMsg.textContent = `🎉 PILES! You beat ${state.opponent.name} (${state.you.swaps} swaps)!`;
           el.statusMsg.className = 'status-msg win';
         } else {
           el.statusMsg.textContent = `🦾 ${state.opponent.name} finished first!`;
@@ -672,111 +699,113 @@
       } else {
         el.winnerActions.classList.add('hidden');
         if (state.you.pendingSwap) {
-          el.statusMsg.textContent = `Pick 1 item from the Shared Center Bin for Basket #${state.you.openBasket + 1}!`;
+          el.statusMsg.textContent = `Tap 1 item in the Center Pile ↑ for Basket #${state.you.openBasket + 1}`;
           el.statusMsg.className = 'status-msg warn';
         } else if (state.you.openBasket !== null) {
-          el.statusMsg.textContent = `Basket #${state.you.openBasket + 1} is open. Drop 1 item into the center or open another basket.`;
+          el.statusMsg.textContent = `Basket #${state.you.openBasket + 1} open — tap an item to swap out, or pick another basket`;
           el.statusMsg.className = 'status-msg';
         } else {
-          el.statusMsg.textContent = 'Click any closed basket to send Oliver over!';
+          el.statusMsg.textContent = 'Tap any basket square below to peek inside!';
           el.statusMsg.className = 'status-msg';
         }
       }
 
-      // Shared Center Bin
+      // 1. Always-visible Center Pile
       const canPickCenter = state.winner === null && state.you.pendingSwap;
       el.centerBin.classList.toggle('pick-ready', canPickCenter);
-      el.centerCount.textContent = state.center.length;
+      el.centerHint.textContent = canPickCenter ? 'TAP 1 TO TAKE' : `${state.center.length} items`;
       el.centerCards.innerHTML = '';
 
       state.center.forEach((item) => {
-        const info = typeMap[item.type];
-        const card = document.createElement('div');
-        card.className = 'item-card' + (canPickCenter ? ' clickable' : '');
-        if (canPickCenter) {
-          card.addEventListener('click', () => {
+        el.centerCards.appendChild(
+          createItemTile(item, canPickCenter, () => {
             socket.emit('pickFromCenter', { itemUid: item.uid });
-          });
-        }
-        card.innerHTML = `
-          <div class="emoji">${info.emoji}</div>
-          <div class="label">${info.name}</div>
-        `;
-        el.centerCards.appendChild(card);
+          })
+        );
       });
 
-      // Player's Baskets
+      // 2. Active Open Basket Tray (directly under Center Pile)
+      const openIdx = state.you.openBasket;
+      const openBasket = openIdx !== null ? state.you.baskets[openIdx] : null;
+      el.openTray.innerHTML = '';
+
+      if (openBasket && openBasket.items) {
+        el.openTray.className = 'open-tray';
+        const labelInfo = typeMap[openBasket.labelType];
+        const targetText = state.mode === 'labeled'
+          ? `Target: ${labelInfo.emoji} ${labelInfo.name}`
+          : 'Match 4 identical';
+
+        const header = document.createElement('div');
+        header.className = 'zone-label';
+        header.innerHTML = `
+          <span>🤖 Open: Basket #${openIdx + 1}</span>
+          <span>${state.you.pendingSwap ? 'Pick from center ↑' : targetText}</span>
+        `;
+        el.openTray.appendChild(header);
+
+        const row = document.createElement('div');
+        row.className = 'cards-row';
+        const canDrop = state.winner === null && !state.you.pendingSwap;
+
+        openBasket.items.forEach((item) => {
+          row.appendChild(
+            createItemTile(item, canDrop, () => {
+              socket.emit('dropToCenter', { itemUid: item.uid });
+            })
+          );
+        });
+        el.openTray.appendChild(row);
+      } else {
+        el.openTray.className = 'open-tray empty';
+        el.openTray.textContent = state.winner !== null
+          ? 'Game over!'
+          : '🤖 Tap a basket square below to open it';
+      }
+
+      // 3. Compact Basket Square Grid
+      el.basketsGrid.className = `baskets-grid count-${state.numBaskets}`;
       el.basketsGrid.innerHTML = '';
+
       state.you.baskets.forEach((basket, bIdx) => {
         const isOpen = state.you.openBasket === bIdx;
-        const box = document.createElement('div');
-        box.className = 'basket';
-        if (basket.completed) box.classList.add('completed');
-        else if (isOpen) box.classList.add('open');
-        else box.classList.add('closed');
+        const sq = document.createElement('button');
+        sq.type = 'button';
+        sq.className = 'basket-sq';
+
+        if (basket.completed) sq.classList.add('completed');
+        else if (isOpen) sq.classList.add('open');
+        else if (state.you.pendingSwap) sq.classList.add('locked');
 
         const canOpen = state.winner === null && !basket.completed && !isOpen && !state.you.pendingSwap;
         if (canOpen) {
-          box.addEventListener('click', () => {
+          sq.addEventListener('click', () => {
             socket.emit('openBasket', { basketIdx: bIdx });
           });
         }
 
         const labelInfo = typeMap[basket.labelType];
-        const title = state.mode === 'labeled'
-          ? `Basket #${bIdx + 1}: ${labelInfo.emoji} ${labelInfo.name}`
-          : `Basket #${bIdx + 1}`;
+        let icon = '🧺';
+        let sub = 'Open';
 
-        let badge = '';
-        if (basket.completed) badge = `<span class="badge-done">✓ Done</span>`;
-        else if (isOpen) badge = `<span class="badge-oliver">🤖 Oliver</span>`;
-
-        const head = document.createElement('div');
-        head.className = 'basket-head';
-        head.innerHTML = `<span>${title}</span>${badge}`;
-        box.appendChild(head);
-
-        const slots = document.createElement('div');
-        slots.className = 'slots';
-
-        if (basket.items) {
-          basket.items.forEach((item) => {
-            const info = typeMap[item.type];
-            const card = document.createElement('div');
-            const canDrop = state.winner === null && isOpen && !state.you.pendingSwap;
-            card.className = 'item-card' + (canDrop ? ' clickable' : '');
-            if (canDrop) {
-              card.addEventListener('click', (e) => {
-                e.stopPropagation();
-                socket.emit('dropToCenter', { itemUid: item.uid });
-              });
-            }
-            card.innerHTML = `
-              <div class="emoji">${info.emoji}</div>
-              <div class="label">${info.name}</div>
-            `;
-            slots.appendChild(card);
-          });
-        } else {
-          for (let i = 0; i < basket.count; i++) {
-            const card = document.createElement('div');
-            card.className = 'item-card hidden-item';
-            card.textContent = '?';
-            slots.appendChild(card);
-          }
+        if (basket.completed) {
+          const doneType = basket.items && basket.items[0] ? typeMap[basket.items[0].type] : labelInfo;
+          icon = `✅`;
+          sub = doneType ? `${doneType.emoji} Done` : 'Done';
+        } else if (isOpen) {
+          icon = '🤖';
+          sub = 'Here';
+        } else if (state.mode === 'labeled') {
+          icon = labelInfo.emoji;
+          sub = labelInfo.name;
         }
 
-        box.appendChild(slots);
-
-        const foot = document.createElement('div');
-        foot.className = 'basket-foot';
-        if (basket.completed) foot.textContent = 'Sorted!';
-        else if (isOpen && state.you.pendingSwap) foot.textContent = 'Pick 1 item from center';
-        else if (isOpen) foot.textContent = 'Click an item to swap out';
-        else foot.textContent = 'Click to open';
-        box.appendChild(foot);
-
-        el.basketsGrid.appendChild(box);
+        sq.innerHTML = `
+          <span class="sq-num">#${bIdx + 1}</span>
+          <span class="sq-icon">${icon}</span>
+          <span class="sq-sub">${sub}</span>
+        `;
+        el.basketsGrid.appendChild(sq);
       });
     }
   </script>
