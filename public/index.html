@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oliver's Piles — Online 2-Player</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --opp: #7c3aed;
+      --opp-soft: #ede9fe;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    h1, h2, h3 { margin: 0; }
+    .hidden { display: none !important; }
+
+    button, input, select {
+      font: inherit;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      font-size: 0.95rem;
+    }
+
+    button {
+      cursor: pointer;
+      background: #fff;
+      font-weight: 600;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.purple {
+      background: var(--opp);
+      color: #fff;
+      border-color: var(--opp);
+    }
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      z-index: 1000;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      transition: opacity 0.2s ease;
+    }
+    .toast.error { background: var(--danger); }
+
+    /* Lobby */
+    .lobby-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .lobby-header p {
+      color: var(--muted);
+      margin: 6px 0 0;
+      font-size: 0.95rem;
+    }
+
+    .name-row {
+      max-width: 420px;
+      margin: 0 auto 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .name-row label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .lobby-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lobby-box h3 { font-size: 1.05rem; }
+
+    .code-input {
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      font-weight: 800;
+      text-align: center;
+      font-size: 1.2rem;
+    }
+
+    /* Waiting Screen */
+    .waiting-box {
+      text-align: center;
+      padding: 36px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .room-code-pill {
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 12px 24px;
+      border-radius: 14px;
+      border: 2px dashed var(--accent);
+      user-select: all;
+    }
+
+    /* Game Top Bar & Opponent Strip */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .room-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .tag.code { background: var(--accent-soft); color: var(--accent); }
+
+    .opponent-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--opp-soft);
+      border-color: #c4b5fd;
+      padding: 12px 16px;
+    }
+    .opp-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: #4c1d95;
+    }
+    .opp-pips {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .opp-pip {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid #a78bfa;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #5b21b6;
+    }
+    .opp-pip.active {
+      background: var(--opp);
+      color: #fff;
+      border-color: var(--opp);
+    }
+    .opp-pip.done {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    /* Status & Win Banner */
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+    }
+    .status-msg {
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: #1d4ed8;
+    }
+    .status-msg.warn { background: var(--warn-soft); color: #92400e; }
+    .status-msg.win { background: var(--success-soft); color: #166534; }
+    .status-msg.lose { background: var(--danger-soft); color: #991b1b; }
+
+    /* Center Bin */
+    .center-bin {
+      border: 2px dashed #64748b;
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .center-bin.pick-ready {
+      border-color: var(--warn);
+      background: #fffbeb;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+    }
+    .center-bin h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .center-cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      min-height: 74px;
+    }
+
+    /* Baskets */
+    .baskets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .basket {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .basket.closed { cursor: pointer; }
+    .basket.closed:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .basket.open {
+      border-color: var(--accent);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.15);
+    }
+    .basket.completed {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+
+    .basket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.88rem;
+      gap: 6px;
+    }
+    .badge-oliver {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-done {
+      background: var(--success);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      min-height: 138px;
+    }
+
+    .item-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      min-height: 64px;
+      min-width: 76px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      user-select: none;
+      transition: transform 0.1s ease, background 0.1s ease, border-color 0.1s ease;
+    }
+    .item-card.clickable {
+      cursor: pointer;
+      background: #fff;
+      border-color: #93c5fd;
+    }
+    .item-card.clickable:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .center-bin.pick-ready .item-card.clickable {
+      border-color: #fbbf24;
+    }
+    .center-bin.pick-ready .item-card.clickable:hover {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+    }
+    .item-card.hidden-item {
+      background: repeating-linear-gradient(
+        45deg, #e2e8f0, #e2e8f0 6px, #cbd5e1 6px, #cbd5e1 12px
+      );
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: #475569;
+    }
+
+    .emoji { font-size: 1.5rem; line-height: 1; }
+    .label { font-size: 0.74rem; font-weight: 600; }
+    .basket-foot {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .winner-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="app">
+    <!-- LOBBY VIEW -->
+    <section id="lobbyView" class="panel">
+      <div class="lobby-header">
+        <h1>🤖 Oliver's Piles — Online Race</h1>
+        <p>Sort all your baskets before your opponent does. Shared center bin, one basket &amp; one swap at a time!</p>
+      </div>
+
+      <div class="name-row">
+        <label for="playerNameInput">Your Name</label>
+        <input id="playerNameInput" type="text" maxlength="16" placeholder="e.g. Oliver" />
+      </div>
+
+      <div class="lobby-grid">
+        <div class="lobby-box">
+          <h3>Create a New Room</h3>
+          <select id="modeSelect">
+            <option value="classic">Classic Piles (Any Set of 4)</option>
+            <option value="labeled">Labeled Baskets</option>
+          </select>
+          <select id="sizeSelect">
+            <option value="4">4 Baskets Each (Quick)</option>
+            <option value="6" selected>6 Baskets Each (Classic)</option>
+          </select>
+          <button id="createBtn" class="primary">Create Room</button>
+        </div>
+
+        <div class="lobby-box">
+          <h3>Join an Existing Room</h3>
+          <input id="roomCodeInput" class="code-input" type="text" maxlength="4" placeholder="CODE" />
+          <button id="joinBtn" class="purple">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WAITING ROOM VIEW -->
+    <section id="waitingView" class="panel waiting-box hidden">
+      <h2>Waiting for Opponent...</h2>
+      <p style="color: var(--muted); margin: 0;">Share this 4-letter room code with your friend:</p>
+      <div id="waitingCode" class="room-code-pill">----</div>
+      <div style="display: flex; gap: 10px;">
+        <button id="copyCodeBtn" class="primary">Copy Code</button>
+        <button id="leaveWaitBtn" class="ghost">Cancel</button>
+      </div>
+    </section>
+
+    <!-- GAME VIEW -->
+    <section id="gameView" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
+      <div class="panel top-bar">
+        <div class="room-meta">
+          <strong>🤖 Oliver's Piles</strong>
+          <span id="roomCodeTag" class="tag code">ROOM: ----</span>
+          <span id="modeTag" class="tag">Classic</span>
+        </div>
+        <button id="leaveGameBtn" class="ghost" style="padding: 6px 12px;">Leave Room</button>
+      </div>
+
+      <div class="panel opponent-bar">
+        <div class="opp-info">
+          <span>🦾 <span id="oppName">Opponent</span></span>
+          <span class="tag" style="background: #fff;">Swaps: <span id="oppSwaps">0</span></span>
+          <span class="tag" style="background: #fff;">Done: <span id="oppDone">0/6</span></span>
+        </div>
+        <div id="oppPips" class="opp-pips" title="Opponent's baskets"></div>
+      </div>
+
+      <div class="panel status-strip">
+        <div id="statusMsg" class="status-msg">Click any closed basket to open it!</div>
+        <div style="font-size: 0.9rem;">
+          Your Swaps: <strong id="mySwaps">0</strong>
+        </div>
+      </div>
+
+      <div id="winnerActions" class="winner-actions hidden">
+        <button id="rematchBtn" class="primary">Play Rematch</button>
+        <button id="leaveWinBtn" class="ghost">Back to Lobby</button>
+      </div>
+
+      <div id="centerBin" class="center-bin">
+        <h3>🧺 Shared Center Swap Bin (<span id="centerCount">4</span> items)</h3>
+        <div id="centerCards" class="center-cards"></div>
+      </div>
+
+      <div id="basketsGrid" class="baskets-grid"></div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const CLOTHING_TYPES = [
+      { id: 'shirt',   name: 'T-Shirt', emoji: '👕' },
+      { id: 'socks',   name: 'Socks',   emoji: '🧦' },
+      { id: 'jeans',   name: 'Jeans',   emoji: '👖' },
+      { id: 'hat',     name: 'Cap',     emoji: '🧢' },
+      { id: 'dress',   name: 'Dress',   emoji: '👗' },
+      { id: 'shoe',    name: 'Sneaker', emoji: '👟' },
+      { id: 'scarf',   name: 'Scarf',   emoji: '🧣' },
+      { id: 'coat',    name: 'Coat',    emoji: '🧥' },
+      { id: 'gloves',  name: 'Gloves',  emoji: '🧤' },
+      { id: 'shades',  name: 'Shades',  emoji: '🕶️' },
+      { id: 'crown',   name: 'Crown',   emoji: '👑' },
+      { id: 'shorts',  name: 'Shorts',  emoji: '🩳' },
+      { id: 'tie',     name: 'Tie',     emoji: '👔' }
+    ];
+
+    const typeMap = Object.fromEntries(CLOTHING_TYPES.map(t => [t.id, t]));
+    const socket = io();
+    let currentState = null;
+    let toastTimer = null;
+
+    const el = {
+      toast: document.getElementById('toast'),
+      lobbyView: document.getElementById('lobbyView'),
+      waitingView: document.getElementById('waitingView'),
+      gameView: document.getElementById('gameView'),
+      playerNameInput: document.getElementById('playerNameInput'),
+      modeSelect: document.getElementById('modeSelect'),
+      sizeSelect: document.getElementById('sizeSelect'),
+      createBtn: document.getElementById('createBtn'),
+      roomCodeInput: document.getElementById('roomCodeInput'),
+      joinBtn: document.getElementById('joinBtn'),
+      waitingCode: document.getElementById('waitingCode'),
+      copyCodeBtn: document.getElementById('copyCodeBtn'),
+      leaveWaitBtn: document.getElementById('leaveWaitBtn'),
+      leaveGameBtn: document.getElementById('leaveGameBtn'),
+      leaveWinBtn: document.getElementById('leaveWinBtn'),
+      rematchBtn: document.getElementById('rematchBtn'),
+      winnerActions: document.getElementById('winnerActions'),
+      roomCodeTag: document.getElementById('roomCodeTag'),
+      modeTag: document.getElementById('modeTag'),
+      oppName: document.getElementById('oppName'),
+      oppSwaps: document.getElementById('oppSwaps'),
+      oppDone: document.getElementById('oppDone'),
+      oppPips: document.getElementById('oppPips'),
+      statusMsg: document.getElementById('statusMsg'),
+      mySwaps: document.getElementById('mySwaps'),
+      centerBin: document.getElementById('centerBin'),
+      centerCount: document.getElementById('centerCount'),
+      centerCards: document.getElementById('centerCards'),
+      basketsGrid: document.getElementById('basketsGrid')
+    };
+
+    function showToast(msg, isError = false) {
+      el.toast.textContent = msg;
+      el.toast.className = 'toast' + (isError ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2600);
+    }
+
+    function showView(viewName) {
+      el.lobbyView.classList.toggle('hidden', viewName !== 'lobby');
+      el.waitingView.classList.toggle('hidden', viewName !== 'waiting');
+      el.gameView.classList.toggle('hidden', viewName !== 'game');
+    }
+
+    function leaveRoom() {
+      currentState = null;
+      socket.disconnect();
+      socket.connect();
+      showView('lobby');
+    }
+
+    // Lobby Events
+    el.createBtn.addEventListener('click', () => {
+      const name = el.playerNameInput.value.trim() || 'Oliver';
+      const mode = el.modeSelect.value;
+      const numBaskets = parseInt(el.sizeSelect.value, 10);
+      socket.emit('createRoom', { name, numBaskets, mode });
+    });
+
+    function joinRoom() {
+      const code = el.roomCodeInput.value.trim().toUpperCase();
+      if (code.length !== 4) {
+        return showToast('Enter a 4-letter room code.', true);
+      }
+      const name = el.playerNameInput.value.trim() || 'Rival';
+      socket.emit('joinRoom', { code, name });
+    }
+
+    el.joinBtn.addEventListener('click', joinRoom);
+    el.roomCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') joinRoom();
+    });
+
+    el.copyCodeBtn.addEventListener('click', async () => {
+      if (!currentState) return;
+      try {
+        await navigator.clipboard.writeText(currentState.code);
+        showToast(`Copied room code ${currentState.code}!`);
+      } catch {
+        showToast(`Room code: ${currentState.code}`);
+      }
+    });
+
+    el.leaveWaitBtn.addEventListener('click', leaveRoom);
+    el.leaveGameBtn.addEventListener('click', leaveRoom);
+    el.leaveWinBtn.addEventListener('click', leaveRoom);
+    el.rematchBtn.addEventListener('click', () => socket.emit('rematch'));
+
+    // Socket Listeners
+    socket.on('errorMsg', (msg) => {
+      showToast(msg, true);
+      if (msg === 'Opponent disconnected.') {
+        setTimeout(leaveRoom, 1500);
+      }
+    });
+
+    socket.on('gameState', (state) => {
+      currentState = state;
+      if (!state.started) {
+        el.waitingCode.textContent = state.code;
+        showView('waiting');
+        return;
+      }
+      showView('game');
+      renderGame(state);
+    });
+
+    function renderGame(state) {
+      el.roomCodeTag.textContent = `ROOM: ${state.code}`;
+      el.modeTag.textContent = state.mode === 'labeled' ? 'Labeled Baskets' : 'Classic Piles';
+
+      // Opponent bar
+      if (state.opponent) {
+        el.oppName.textContent = state.opponent.name;
+        el.oppSwaps.textContent = state.opponent.swaps;
+        el.oppDone.textContent = `${state.opponent.completedCount}/${state.numBaskets}`;
+        el.oppPips.innerHTML = '';
+        state.opponent.baskets.forEach((b, idx) => {
+          const pip = document.createElement('div');
+          pip.className = 'opp-pip';
+          if (b.completed) {
+            pip.classList.add('done');
+            pip.textContent = '✓';
+          } else if (state.opponent.openBasket === idx) {
+            pip.classList.add('active');
+            pip.textContent = '🦾';
+          } else {
+            pip.textContent = idx + 1;
+          }
+          el.oppPips.appendChild(pip);
+        });
+      }
+
+      // Status & Winner state
+      el.mySwaps.textContent = state.you.swaps;
+      if (state.winner !== null) {
+        el.winnerActions.classList.remove('hidden');
+        if (state.winner === state.playerIndex) {
+          el.statusMsg.textContent = `🎉 PILES! You beat ${state.opponent.name} in ${state.you.swaps} swaps!`;
+          el.statusMsg.className = 'status-msg win';
+        } else {
+          el.statusMsg.textContent = `🦾 ${state.opponent.name} finished first!`;
+          el.statusMsg.className = 'status-msg lose';
+        }
+      } else {
+        el.winnerActions.classList.add('hidden');
+        if (state.you.pendingSwap) {
+          el.statusMsg.textContent = `Pick 1 item from the Shared Center Bin for Basket #${state.you.openBasket + 1}!`;
+          el.statusMsg.className = 'status-msg warn';
+        } else if (state.you.openBasket !== null) {
+          el.statusMsg.textContent = `Basket #${state.you.openBasket + 1} is open. Drop 1 item into the center or open another basket.`;
+          el.statusMsg.className = 'status-msg';
+        } else {
+          el.statusMsg.textContent = 'Click any closed basket to send Oliver over!';
+          el.statusMsg.className = 'status-msg';
+        }
+      }
+
+      // Shared Center Bin
+      const canPickCenter = state.winner === null && state.you.pendingSwap;
+      el.centerBin.classList.toggle('pick-ready', canPickCenter);
+      el.centerCount.textContent = state.center.length;
+      el.centerCards.innerHTML = '';
+
+      state.center.forEach((item) => {
+        const info = typeMap[item.type];
+        const card = document.createElement('div');
+        card.className = 'item-card' + (canPickCenter ? ' clickable' : '');
+        if (canPickCenter) {
+          card.addEventListener('click', () => {
+            socket.emit('pickFromCenter', { itemUid: item.uid });
+          });
+        }
+        card.innerHTML = `
+          <div class="emoji">${info.emoji}</div>
+          <div class="label">${info.name}</div>
+        `;
+        el.centerCards.appendChild(card);
+      });
+
+      // Player's Baskets
+      el.basketsGrid.innerHTML = '';
+      state.you.baskets.forEach((basket, bIdx) => {
+        const isOpen = state.you.openBasket === bIdx;
+        const box = document.createElement('div');
+        box.className = 'basket';
+        if (basket.completed) box.classList.add('completed');
+        else if (isOpen) box.classList.add('open');
+        else box.classList.add('closed');
+
+        const canOpen = state.winner === null && !basket.completed && !isOpen && !state.you.pendingSwap;
+        if (canOpen) {
+          box.addEventListener('click', () => {
+            socket.emit('openBasket', { basketIdx: bIdx });
+          });
+        }
+
+        const labelInfo = typeMap[basket.labelType];
+        const title = state.mode === 'labeled'
+          ? `Basket #${bIdx + 1}: ${labelInfo.emoji} ${labelInfo.name}`
+          : `Basket #${bIdx + 1}`;
+
+        let badge = '';
+        if (basket.completed) badge = `<span class="badge-done">✓ Done</span>`;
+        else if (isOpen) badge = `<span class="badge-oliver">🤖 Oliver</span>`;
+
+        const head = document.createElement('div');
+        head.className = 'basket-head';
+        head.innerHTML = `<span>${title}</span>${badge}`;
+        box.appendChild(head);
+
+        const slots = document.createElement('div');
+        slots.className = 'slots';
+
+        if (basket.items) {
+          basket.items.forEach((item) => {
+            const info = typeMap[item.type];
+            const card = document.createElement('div');
+            const canDrop = state.winner === null && isOpen && !state.you.pendingSwap;
+            card.className = 'item-card' + (canDrop ? ' clickable' : '');
+            if (canDrop) {
+              card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                socket.emit('dropToCenter', { itemUid: item.uid });
+              });
+            }
+            card.innerHTML = `
+              <div class="emoji">${info.emoji}</div>
+              <div class="label">${info.name}</div>
+            `;
+            slots.appendChild(card);
+          });
+        } else {
+          for (let i = 0; i < basket.count; i++) {
+            const card = document.createElement('div');
+            card.className = 'item-card hidden-item';
+            card.textContent = '?';
+            slots.appendChild(card);
+          }
+        }
+
+        box.appendChild(slots);
+
+        const foot = document.createElement('div');
+        foot.className = 'basket-foot';
+        if (basket.completed) foot.textContent = 'Sorted!';
+        else if (isOpen && state.you.pendingSwap) foot.textContent = 'Pick 1 item from center';
+        else if (isOpen) foot.textContent = 'Click an item to swap out';
+        else foot.textContent = 'Click to open';
+        box.appendChild(foot);
+
+        el.basketsGrid.appendChild(box);
+      });
+    }
+  </script>
+</body>
+</html>
