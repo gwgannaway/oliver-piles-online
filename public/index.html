@@ -495,7 +495,6 @@
       </div>
 
       <div class="lobby-grid">
-        <!-- 1-Player Solo Card -->
         <div class="lobby-box solo-box">
           <h3>🏃 Play Solo (1 Player)</h3>
           <select id="soloModeSelect">
@@ -514,7 +513,6 @@
           <button id="clearPbBtn" class="ghost" style="padding: 2px; font-size: 0.76rem;">Reset Personal Bests</button>
         </div>
 
-        <!-- Online Create Room -->
         <div class="lobby-box">
           <h3>🌐 Create Online Room</h3>
           <select id="modeSelect">
@@ -528,7 +526,6 @@
           <button id="createBtn" class="primary">Create Room</button>
         </div>
 
-        <!-- Online Join Room -->
         <div class="lobby-box">
           <h3>🔗 Join Online Room</h3>
           <input id="roomCodeInput" class="code-input" type="text" maxlength="4" placeholder="CODE" />
@@ -582,7 +579,6 @@
         <button id="leaveWinBtn" class="ghost">Lobby</button>
       </div>
 
-      <!-- ALWAYS-VISIBLE SHARED CENTER PILE -->
       <div id="centerBin" class="center-sticky">
         <div class="zone-label">
           <span id="centerTitle">🧺 Shared Center Pile</span>
@@ -591,12 +587,10 @@
         <div id="centerCards" class="cards-row"></div>
       </div>
 
-      <!-- OPEN BASKET TRAY -->
       <div id="openTray" class="open-tray empty">
         🤖 Tap a basket square below to open it
       </div>
 
-      <!-- COMPACT BASKET SQUARES -->
       <div id="basketsGrid" class="baskets-grid count-6"></div>
     </section>
   </div>
@@ -692,6 +686,7 @@
       copyCodeBtn: document.getElementById('copyCodeBtn'),
       startGameBtn: document.getElementById('startGameBtn'),
       leaveWaitBtn: document.getElementById('leaveWaitBtn'),
+      waitHint: document.getElementById('waitHint'),
       leaveGameBtn: document.getElementById('leaveGameBtn'),
       leaveWinBtn: document.getElementById('leaveWinBtn'),
       soloRestartBtn: document.getElementById('soloRestartBtn'),
@@ -773,7 +768,6 @@
       showView('lobby');
     }
 
-    // --- 1-PLAYER SOLO LOGIC ---
     function shuffle(arr) {
       const a = [...arr];
       for (let i = a.length - 1; i > 0; i--) {
@@ -978,7 +972,6 @@
       });
     }
 
-    // --- SHARED BOARD RENDERER ---
     function createItemTile(item, clickable, onClick) {
       const info = getItemInfo(item.type);
       const tile = document.createElement('div');
@@ -1094,7 +1087,6 @@
       });
     }
 
-    // --- LOBBY & ONLINE EVENTS ---
     el.soloModeSelect.addEventListener('change', renderLobbyPBs);
     el.soloSizeSelect.addEventListener('change', renderLobbyPBs);
     el.playSoloBtn.addEventListener('click', startSoloGame);
