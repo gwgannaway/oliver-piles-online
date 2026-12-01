@@ -8,21 +8,31 @@ const io = new Server(server);
 
 app.use(express.static('public'));
 
-const CLOTHING_TYPES = [
-  { id: 'shirt',   name: 'T-Shirt', emoji: '👕' },
-  { id: 'socks',   name: 'Socks',   emoji: '🧦' },
-  { id: 'jeans',   name: 'Jeans',   emoji: '👖' },
-  { id: 'hat',     name: 'Cap',     emoji: '🧢' },
-  { id: 'dress',   name: 'Dress',   emoji: '👗' },
-  { id: 'shoe',    name: 'Sneaker', emoji: '👟' },
-  { id: 'scarf',   name: 'Scarf',   emoji: '🧣' },
-  { id: 'coat',    name: 'Coat',    emoji: '🧥' },
-  { id: 'gloves',  name: 'Gloves',  emoji: '🧤' },
-  { id: 'shades',  name: 'Shades',  emoji: '🕶️' },
-  { id: 'crown',   name: 'Crown',   emoji: '👑' },
-  { id: 'shorts',  name: 'Shorts',  emoji: '🩳' },
-  { id: 'tie',     name: 'Tie',     emoji: '👔' }
+const MAX_PLAYERS = 8;
+
+const BASE_ITEMS = [
+  { id: 'shirt',  name: 'Shirt',  emoji: '👕' },
+  { id: 'socks',  name: 'Socks',  emoji: '🧦' },
+  { id: 'jeans',  name: 'Jeans',  emoji: '👖' },
+  { id: 'hat',    name: 'Cap',    emoji: '🧢' },
+  { id: 'dress',  name: 'Dress',  emoji: '👗' },
+  { id: 'shoe',   name: 'Shoe',   emoji: '👟' },
+  { id: 'scarf',  name: 'Scarf',  emoji: '🧣' },
+  { id: 'coat',   name: 'Coat',   emoji: '🧥' },
+  { id: 'gloves', name: 'Gloves', emoji: '🧤' },
+  { id: 'shades', name: 'Shades', emoji: '🕶️' },
+  { id: 'crown',  name: 'Crown',  emoji: '👑' },
+  { id: 'shorts', name: 'Shorts', emoji: '🩳' },
+  { id: 'tie',    name: 'Tie',    emoji: '👔' }
 ];
+
+// 13 base items x 4 themes = 52 distinct sets (8 players x 6 baskets + 1 = 49 needed)
+const ALL_SETS = [];
+for (let theme = 0; theme < 4; theme++) {
+  for (const item of BASE_ITEMS) {
+    ALL_SETS.push(`${item.id}__${theme}`);
+  }
+}
 
 const rooms = new Map();
 
@@ -44,16 +54,28 @@ function shuffle(arr) {
   return a;
 }
 
+function reindexPlayers(room) {
+  room.players.forEach((p, idx) => {
+    const s = io.sockets.sockets.get(p.socketId);
+    if (s) s.data.playerIdx = idx;
+  });
+}
+
 function dealRoom(room) {
+  // Remove any players who disconnected before starting a new round
+  room.players = room.players.filter(p => p.connected);
+  reindexPlayers(room);
+
+  const P = room.players.length;
   const K = room.numBaskets; // 4 or 6
-  const totalTypes = 2 * K + 1; // 9 or 13 sets of 4
-  const activeTypes = CLOTHING_TYPES.slice(0, totalTypes);
+  const totalTypes = P * K + 1;
+  const activeTypes = ALL_SETS.slice(0, totalTypes);
 
   let deck = [];
   let uidCounter = 0;
-  for (const t of activeTypes) {
+  for (const typeId of activeTypes) {
     for (let i = 0; i < 4; i++) {
-      deck.push({ uid: `item_${uidCounter++}`, type: t.id });
+      deck.push({ uid: `item_${uidCounter++}`, type: typeId });
     }
   }
 
@@ -62,7 +84,7 @@ function dealRoom(room) {
   while (!valid) {
     deck = shuffle(deck);
     valid = true;
-    for (let i = 0; i < 2 * K; i++) {
+    for (let i = 0; i < P * K; i++) {
       const slice = deck.slice(i * 4, i * 4 + 4);
       if (slice.every(c => c.type === slice[0].type)) {
         valid = false;
@@ -80,15 +102,14 @@ function dealRoom(room) {
       const offset = (pIdx * K + b) * 4;
       player.baskets.push({
         id: b,
-        // In labeled mode, Player 1 gets types 0..K-1, Player 2 gets types K..2K-1
-        labelType: activeTypes[pIdx * K + b].id,
+        labelType: activeTypes[pIdx * K + b],
         items: deck.slice(offset, offset + 4),
         completed: false
       });
     }
   });
 
-  room.center = deck.slice(2 * K * 4);
+  room.center = deck.slice(P * K * 4);
   room.winner = null;
   room.started = true;
 }
@@ -102,18 +123,20 @@ function isBasketComplete(basket, mode) {
 
 function serializeForPlayer(room, playerIdx) {
   const me = room.players[playerIdx];
-  const opp = room.players[1 - playerIdx];
 
   return {
     code: room.code,
     mode: room.mode,
     numBaskets: room.numBaskets,
+    maxPlayers: MAX_PLAYERS,
     started: room.started,
     winner: room.winner,
     playerIndex: playerIdx,
+    hostIndex: room.hostIdx,
     center: room.center,
     you: {
       name: me.name,
+      isHost: playerIdx === room.hostIdx,
       openBasket: me.openBasket,
       pendingSwap: me.pendingSwap,
       swaps: me.swaps,
@@ -122,27 +145,33 @@ function serializeForPlayer(room, playerIdx) {
         labelType: b.labelType,
         completed: b.completed,
         count: b.items.length,
-        // Hide items unless this basket is currently open or completed
         items: (me.openBasket === idx || b.completed) ? b.items : null
       }))
     },
-    opponent: opp ? {
-      name: opp.name,
-      openBasket: opp.openBasket,
-      swaps: opp.swaps,
-      completedCount: opp.baskets.filter(b => b.completed).length,
-      baskets: opp.baskets.map(b => ({
-        id: b.id,
-        completed: b.completed,
-        labelType: b.labelType
-      }))
-    } : null
+    players: room.players.map((p, idx) => ({
+      index: idx,
+      name: p.name,
+      isHost: idx === room.hostIdx,
+      connected: p.connected,
+      swaps: p.swaps,
+      completedCount: p.baskets.filter(b => b.completed).length
+    }))
   };
 }
 
 function broadcastRoom(room) {
   room.players.forEach((p, idx) => {
-    io.to(p.socketId).emit('gameState', serializeForPlayer(room, idx));
+    if (p.connected) {
+      io.to(p.socketId).emit('gameState', serializeForPlayer(room, idx));
+    }
+  });
+}
+
+function emitRoomNotice(room, msg, isError = false) {
+  room.players.forEach((p) => {
+    if (p.connected) {
+      io.to(p.socketId).emit(isError ? 'errorMsg' : 'infoMsg', msg);
+    }
   });
 }
 
@@ -155,10 +184,12 @@ io.on('connection', (socket) => {
       mode: mode === 'labeled' ? 'labeled' : 'classic',
       started: false,
       winner: null,
+      hostIdx: 0,
       center: [],
       players: [{
         socketId: socket.id,
-        name: (name || 'Player 1').slice(0, 16),
+        name: (name || 'Player 1').slice(0, 14),
+        connected: true,
         baskets: [],
         openBasket: null,
         pendingSwap: false,
@@ -175,19 +206,34 @@ io.on('connection', (socket) => {
     const cleanCode = (code || '').trim().toUpperCase();
     const room = rooms.get(cleanCode);
     if (!room) return socket.emit('errorMsg', 'Room not found.');
-    if (room.players.length >= 2) return socket.emit('errorMsg', 'Room is already full.');
+    if (room.started) return socket.emit('errorMsg', 'Game already in progress!');
+    if (room.players.length >= MAX_PLAYERS) {
+      return socket.emit('errorMsg', `Room is full (${MAX_PLAYERS}/${MAX_PLAYERS} players).`);
+    }
 
+    const idx = room.players.length;
     room.players.push({
       socketId: socket.id,
-      name: (name || 'Player 2').slice(0, 16),
+      name: (name || `Player ${idx + 1}`).slice(0, 14),
+      connected: true,
       baskets: [],
       openBasket: null,
       pendingSwap: false,
       swaps: 0
     });
     socket.data.roomCode = cleanCode;
-    socket.data.playerIdx = 1;
+    socket.data.playerIdx = idx;
 
+    broadcastRoom(room);
+  });
+
+  socket.on('startGame', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || room.started) return;
+    if (socket.data.playerIdx !== room.hostIdx) return;
+    if (room.players.filter(p => p.connected).length < 2) {
+      return socket.emit('errorMsg', 'Need at least 2 players to start!');
+    }
     dealRoom(room);
     broadcastRoom(room);
   });
@@ -196,7 +242,7 @@ io.on('connection', (socket) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || !room.started || room.winner !== null) return;
     const player = room.players[socket.data.playerIdx];
-    const basket = player.baskets[basketIdx];
+    const basket = player?.baskets[basketIdx];
 
     if (!basket || basket.completed || player.pendingSwap) return;
     player.openBasket = basketIdx;
@@ -207,7 +253,7 @@ io.on('connection', (socket) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || !room.started || room.winner !== null) return;
     const player = room.players[socket.data.playerIdx];
-    if (player.openBasket === null || player.pendingSwap) return;
+    if (!player || player.openBasket === null || player.pendingSwap) return;
 
     const basket = player.baskets[player.openBasket];
     const idx = basket.items.findIndex(i => i.uid === itemUid);
@@ -223,11 +269,11 @@ io.on('connection', (socket) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || !room.started || room.winner !== null) return;
     const player = room.players[socket.data.playerIdx];
-    if (player.openBasket === null || !player.pendingSwap) return;
+    if (!player || player.openBasket === null || !player.pendingSwap) return;
 
     const cIdx = room.center.findIndex(i => i.uid === itemUid);
     if (cIdx === -1) {
-      return socket.emit('errorMsg', 'Too slow! Your opponent just grabbed that item.');
+      return socket.emit('errorMsg', 'Too slow! Someone else just grabbed that item.');
     }
 
     const [picked] = room.center.splice(cIdx, 1);
@@ -240,7 +286,11 @@ io.on('connection', (socket) => {
       basket.completed = true;
       player.openBasket = null;
       if (player.baskets.every(b => b.completed)) {
-        room.winner = socket.data.playerIdx;
+        room.winner = {
+          playerIndex: socket.data.playerIdx,
+          name: player.name,
+          swaps: player.swaps
+        };
       }
     }
     broadcastRoom(room);
@@ -248,22 +298,57 @@ io.on('connection', (socket) => {
 
   socket.on('rematch', () => {
     const room = rooms.get(socket.data.roomCode);
-    if (!room || room.players.length < 2) return;
+    if (!room || socket.data.playerIdx !== room.hostIdx) return;
+    if (room.players.filter(p => p.connected).length < 2) {
+      return socket.emit('errorMsg', 'Need at least 2 players for a rematch.');
+    }
     dealRoom(room);
+    broadcastRoom(room);
+  });
+
+  socket.on('backToLobby', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || socket.data.playerIdx !== room.hostIdx) return;
+    room.players = room.players.filter(p => p.connected);
+    room.hostIdx = 0;
+    reindexPlayers(room);
+    room.started = false;
+    room.winner = null;
+    room.center = [];
     broadcastRoom(room);
   });
 
   socket.on('disconnect', () => {
     const room = rooms.get(socket.data.roomCode);
     if (!room) return;
-    room.players.forEach((p) => {
-      if (p.socketId !== socket.id) {
-        io.to(p.socketId).emit('errorMsg', 'Opponent disconnected.');
+    const pIdx = socket.data.playerIdx;
+    const leaver = room.players[pIdx];
+    if (!leaver) return;
+
+    if (!room.started) {
+      // In waiting room: remove completely and shift host if needed
+      room.players.splice(pIdx, 1);
+      if (room.players.length === 0) {
+        rooms.delete(room.code);
+        return;
       }
-    });
-    rooms.delete(room.code);
+      if (room.hostIdx >= room.players.length) room.hostIdx = 0;
+      reindexPlayers(room);
+      broadcastRoom(room);
+    } else {
+      // Mid-game: keep indices stable, mark offline
+      leaver.connected = false;
+      const aliveIdx = room.players.findIndex(p => p.connected);
+      if (aliveIdx === -1) {
+        rooms.delete(room.code);
+        return;
+      }
+      if (pIdx === room.hostIdx) room.hostIdx = aliveIdx;
+      emitRoomNotice(room, `${leaver.name} disconnected.`);
+      broadcastRoom(room);
+    }
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Oliver's Piles server running on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Oliver's Piles (2-8 players) running on http://localhost:${PORT}`));
