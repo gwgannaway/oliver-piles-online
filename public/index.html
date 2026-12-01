@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Oliver's Piles — 2–8 Player Online</title>
+  <title>Oliver's Piles — 1P Solo &amp; 2–8P Online</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -81,6 +81,11 @@
       color: #fff;
       border-color: var(--opp);
     }
+    button.green {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
     button.ghost {
       background: transparent;
       color: var(--muted);
@@ -130,7 +135,7 @@
     }
     .lobby-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
     }
     .lobby-box {
@@ -141,6 +146,21 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+    .lobby-box.solo-box {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+    .pb-preview {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #166534;
+      background: #dcfce7;
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
     }
     .code-input {
       text-transform: uppercase;
@@ -195,7 +215,7 @@
       color: #1d4ed8;
     }
 
-    /* Compact Header + 8-Player Race Strip */
+    /* Compact Header + Race / Solo Strip */
     .compact-header {
       display: flex;
       flex-direction: column;
@@ -224,6 +244,7 @@
       color: #334155;
     }
     .tag.code { background: var(--accent-soft); color: var(--accent); }
+    .tag.solo { background: var(--success-soft); color: #166534; }
 
     .race-strip {
       display: flex;
@@ -255,6 +276,21 @@
     .racer-pill.offline {
       opacity: 0.45;
       text-decoration: line-through;
+    }
+
+    .solo-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #166534;
     }
 
     .status-msg {
@@ -312,7 +348,6 @@
       gap: 6px;
     }
 
-    /* Item Tiles + 4 Color Themes */
     .item-tile {
       border: 2px solid var(--border);
       border-radius: 9px;
@@ -428,17 +463,37 @@
     <section id="lobbyView" class="panel">
       <div class="lobby-header">
         <h1>🤖 Oliver's Piles</h1>
-        <p>2–8 Player Online Race! Open one basket &amp; swap one item at a time.</p>
+        <p>Sort all baskets one item at a time. Play solo for PBs or race 2–8 players online!</p>
       </div>
 
       <div class="name-row">
-        <label for="playerNameInput">Your Name</label>
+        <label for="playerNameInput">Your Name (for Online Rooms)</label>
         <input id="playerNameInput" type="text" maxlength="14" placeholder="e.g. Oliver" />
       </div>
 
       <div class="lobby-grid">
+        <!-- 1-Player Solo Card -->
+        <div class="lobby-box solo-box">
+          <h3>🏃 Play Solo (1 Player)</h3>
+          <select id="soloModeSelect">
+            <option value="classic">Classic Piles (Any Set of 4)</option>
+            <option value="labeled">Labeled Baskets</option>
+          </select>
+          <select id="soloSizeSelect">
+            <option value="4">4 Baskets (Quick)</option>
+            <option value="6" selected>6 Baskets (Classic)</option>
+          </select>
+          <div class="pb-preview">
+            <span>⏱️ Best: <span id="lobbyBestTime">--</span></span>
+            <span>🔄 Least: <span id="lobbyLeastSwaps">--</span></span>
+          </div>
+          <button id="playSoloBtn" class="green">Play Solo</button>
+          <button id="clearPbBtn" class="ghost" style="padding: 2px; font-size: 0.76rem;">Reset Personal Bests</button>
+        </div>
+
+        <!-- Online Create Room -->
         <div class="lobby-box">
-          <h3>Create Room</h3>
+          <h3>🌐 Create Online Room</h3>
           <select id="modeSelect">
             <option value="classic">Classic Piles (Any Set of 4)</option>
             <option value="labeled">Labeled Baskets</option>
@@ -450,8 +505,9 @@
           <button id="createBtn" class="primary">Create Room</button>
         </div>
 
+        <!-- Online Join Room -->
         <div class="lobby-box">
-          <h3>Join Room</h3>
+          <h3>🔗 Join Online Room</h3>
           <input id="roomCodeInput" class="code-input" type="text" maxlength="4" placeholder="CODE" />
           <button id="joinBtn" class="purple">Join Room</button>
         </div>
@@ -479,23 +535,34 @@
             <span id="roomCodeTag" class="tag code">----</span>
             <span id="modeTag" class="tag">Classic</span>
             <span style="font-weight: 700;">Swaps: <span id="mySwaps">0</span></span>
+            <span id="soloClockWrap" class="hidden" style="font-weight: 700;">⏱️ <span id="soloTimer">0.0s</span></span>
           </div>
-          <button id="leaveGameBtn" class="ghost">Leave</button>
+          <div style="display: flex; gap: 4px; align-items: center;">
+            <button id="soloRestartBtn" class="ghost hidden">Restart</button>
+            <button id="leaveGameBtn" class="ghost">Leave</button>
+          </div>
         </div>
+
         <div id="raceStrip" class="race-strip"></div>
+
+        <div id="soloStrip" class="solo-strip hidden">
+          <span>🏆 Best Time: <span id="soloBestTime">--</span></span>
+          <span>⚡ Least Swaps: <span id="soloLeastSwaps">--</span></span>
+        </div>
       </div>
 
       <div id="statusMsg" class="status-msg">Tap a basket square below to peek!</div>
       <div id="winnerActions" class="winner-actions hidden">
+        <button id="soloAgainBtn" class="green hidden">Play Again</button>
         <button id="rematchBtn" class="primary hidden">Quick Rematch</button>
         <button id="backLobbyBtn" class="purple hidden">Add Players</button>
-        <button id="leaveWinBtn" class="ghost">Exit Room</button>
+        <button id="leaveWinBtn" class="ghost">Lobby</button>
       </div>
 
       <!-- ALWAYS-VISIBLE SHARED CENTER PILE -->
       <div id="centerBin" class="center-sticky">
         <div class="zone-label">
-          <span>🧺 Shared Center Pile</span>
+          <span id="centerTitle">🧺 Shared Center Pile</span>
           <span id="centerHint">4 items</span>
         </div>
         <div id="centerCards" class="cards-row"></div>
@@ -528,8 +595,9 @@
       shorts: { name: 'Shorts', emoji: '🩳' },
       tie:    { name: 'Tie',    emoji: '👔' }
     };
-
+    const BASE_KEYS = Object.keys(BASE_ITEMS);
     const THEME_PREFIX = ['', 'Blu ', 'Grn ', 'Gld '];
+    const RECORDS_KEY = 'oliver_piles_solo_records_v1';
 
     function getItemInfo(typeKey) {
       const [id, themeStr] = typeKey.split('__');
@@ -542,8 +610,39 @@
       };
     }
 
+    function formatTime(ms) {
+      if (ms === null || ms === undefined) return '--';
+      const totalSec = ms / 1000;
+      if (totalSec < 60) return `${totalSec.toFixed(1)}s`;
+      const mins = Math.floor(totalSec / 60);
+      const rem = (totalSec % 60).toFixed(1).padStart(4, '0');
+      return `${mins}:${rem}`;
+    }
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(RECORDS_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveRecords(records) {
+      try {
+        localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+      } catch {}
+    }
+
+    function getRecordFor(mode, numBaskets) {
+      const all = loadRecords();
+      return all[`${mode}_${numBaskets}`] || { bestTimeMs: null, leastSwaps: null };
+    }
+
     const socket = io();
     let currentState = null;
+    let isSoloMode = false;
+    let soloState = null;
+    let soloTimerId = null;
     let toastTimer = null;
 
     const el = {
@@ -552,6 +651,12 @@
       waitingView: document.getElementById('waitingView'),
       gameView: document.getElementById('gameView'),
       playerNameInput: document.getElementById('playerNameInput'),
+      soloModeSelect: document.getElementById('soloModeSelect'),
+      soloSizeSelect: document.getElementById('soloSizeSelect'),
+      lobbyBestTime: document.getElementById('lobbyBestTime'),
+      lobbyLeastSwaps: document.getElementById('lobbyLeastSwaps'),
+      playSoloBtn: document.getElementById('playSoloBtn'),
+      clearPbBtn: document.getElementById('clearPbBtn'),
       modeSelect: document.getElementById('modeSelect'),
       sizeSelect: document.getElementById('sizeSelect'),
       createBtn: document.getElementById('createBtn'),
@@ -563,18 +668,25 @@
       copyCodeBtn: document.getElementById('copyCodeBtn'),
       startGameBtn: document.getElementById('startGameBtn'),
       leaveWaitBtn: document.getElementById('leaveWaitBtn'),
-      waitHint: document.getElementById('waitHint'),
       leaveGameBtn: document.getElementById('leaveGameBtn'),
       leaveWinBtn: document.getElementById('leaveWinBtn'),
+      soloRestartBtn: document.getElementById('soloRestartBtn'),
+      soloAgainBtn: document.getElementById('soloAgainBtn'),
       rematchBtn: document.getElementById('rematchBtn'),
       backLobbyBtn: document.getElementById('backLobbyBtn'),
       winnerActions: document.getElementById('winnerActions'),
       roomCodeTag: document.getElementById('roomCodeTag'),
       modeTag: document.getElementById('modeTag'),
       mySwaps: document.getElementById('mySwaps'),
+      soloClockWrap: document.getElementById('soloClockWrap'),
+      soloTimer: document.getElementById('soloTimer'),
       raceStrip: document.getElementById('raceStrip'),
+      soloStrip: document.getElementById('soloStrip'),
+      soloBestTime: document.getElementById('soloBestTime'),
+      soloLeastSwaps: document.getElementById('soloLeastSwaps'),
       statusMsg: document.getElementById('statusMsg'),
       centerBin: document.getElementById('centerBin'),
+      centerTitle: document.getElementById('centerTitle'),
       centerHint: document.getElementById('centerHint'),
       centerCards: document.getElementById('centerCards'),
       openTray: document.getElementById('openTray'),
@@ -594,14 +706,373 @@
       el.gameView.classList.toggle('hidden', viewName !== 'game');
     }
 
-    function leaveRoom() {
-      currentState = null;
-      socket.disconnect();
-      socket.connect();
+    function renderLobbyPBs() {
+      const rec = getRecordFor(el.soloModeSelect.value, parseInt(el.soloSizeSelect.value, 10));
+      el.lobbyBestTime.textContent = formatTime(rec.bestTimeMs);
+      el.lobbyLeastSwaps.textContent = rec.leastSwaps !== null ? `${rec.leastSwaps} swaps` : '--';
+    }
+
+    function stopSoloTimer() {
+      if (soloTimerId) {
+        clearInterval(soloTimerId);
+        soloTimerId = null;
+      }
+    }
+
+    function leaveToLobby() {
+      stopSoloTimer();
+      if (isSoloMode) {
+        isSoloMode = false;
+        soloState = null;
+      } else {
+        currentState = null;
+        socket.disconnect();
+        socket.connect();
+      }
+      renderLobbyPBs();
       showView('lobby');
     }
 
+    // --- 1-PLAYER SOLO LOGIC ---
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startSoloGame() {
+      stopSoloTimer();
+      isSoloMode = true;
+      const mode = el.soloModeSelect.value;
+      const K = parseInt(el.soloSizeSelect.value, 10);
+      const activeTypes = BASE_KEYS.slice(0, K + 1).map(id => `${id}__0`);
+
+      let deck = [];
+      let uid = 0;
+      for (const type of activeTypes) {
+        for (let i = 0; i < 4; i++) {
+          deck.push({ uid: `s_${uid++}`, type });
+        }
+      }
+
+      let valid = false;
+      while (!valid) {
+        deck = shuffle(deck);
+        valid = true;
+        for (let b = 0; b < K; b++) {
+          const slice = deck.slice(b * 4, b * 4 + 4);
+          if (slice.every(c => c.type === slice[0].type)) {
+            valid = false;
+            break;
+          }
+        }
+      }
+
+      const baskets = [];
+      for (let b = 0; b < K; b++) {
+        baskets.push({
+          id: b,
+          labelType: activeTypes[b],
+          items: deck.slice(b * 4, b * 4 + 4),
+          completed: false
+        });
+      }
+
+      soloState = {
+        mode,
+        numBaskets: K,
+        baskets,
+        center: deck.slice(K * 4),
+        openBasket: null,
+        pendingSwap: false,
+        swaps: 0,
+        timerStarted: false,
+        startTimeMs: null,
+        elapsedMs: 0,
+        won: false,
+        newBestTime: false,
+        newLeastSwaps: false
+      };
+
+      el.soloTimer.textContent = '0.0s';
+      showView('game');
+      renderSolo();
+    }
+
+    function ensureSoloTimerRunning() {
+      if (soloState.timerStarted || soloState.won) return;
+      soloState.timerStarted = true;
+      soloState.startTimeMs = performance.now();
+      soloTimerId = setInterval(() => {
+        if (!soloState || soloState.won) return;
+        soloState.elapsedMs = Math.round(performance.now() - soloState.startTimeMs);
+        el.soloTimer.textContent = formatTime(soloState.elapsedMs);
+      }, 100);
+    }
+
+    function soloOpenBasket(bIdx) {
+      if (!soloState || soloState.won || soloState.pendingSwap) return;
+      const b = soloState.baskets[bIdx];
+      if (!b || b.completed) return;
+      ensureSoloTimerRunning();
+      soloState.openBasket = bIdx;
+      renderSolo();
+    }
+
+    function soloDropToCenter(itemUid) {
+      if (!soloState || soloState.won || soloState.openBasket === null || soloState.pendingSwap) return;
+      const basket = soloState.baskets[soloState.openBasket];
+      const idx = basket.items.findIndex(i => i.uid === itemUid);
+      if (idx === -1) return;
+      const [removed] = basket.items.splice(idx, 1);
+      soloState.center.push(removed);
+      soloState.pendingSwap = true;
+      renderSolo();
+    }
+
+    function soloPickFromCenter(itemUid) {
+      if (!soloState || soloState.won || soloState.openBasket === null || !soloState.pendingSwap) return;
+      const cIdx = soloState.center.findIndex(i => i.uid === itemUid);
+      if (cIdx === -1) return;
+      const [picked] = soloState.center.splice(cIdx, 1);
+      const basket = soloState.baskets[soloState.openBasket];
+      basket.items.push(picked);
+      soloState.pendingSwap = false;
+      soloState.swaps++;
+
+      const first = basket.items[0].type;
+      const allSame = basket.items.length === 4 && basket.items.every(i => i.type === first);
+      const complete = soloState.mode === 'labeled' ? (allSame && first === basket.labelType) : allSame;
+
+      if (complete) {
+        basket.completed = true;
+        soloState.openBasket = null;
+        if (soloState.baskets.every(b => b.completed)) {
+          soloState.won = true;
+          stopSoloTimer();
+          soloState.elapsedMs = soloState.startTimeMs
+            ? Math.round(performance.now() - soloState.startTimeMs)
+            : 0;
+          el.soloTimer.textContent = formatTime(soloState.elapsedMs);
+
+          // Update personal bests
+          const all = loadRecords();
+          const key = `${soloState.mode}_${soloState.numBaskets}`;
+          const prev = all[key] || { bestTimeMs: null, leastSwaps: null };
+
+          if (prev.bestTimeMs === null || soloState.elapsedMs < prev.bestTimeMs) {
+            prev.bestTimeMs = soloState.elapsedMs;
+            soloState.newBestTime = true;
+          }
+          if (prev.leastSwaps === null || soloState.swaps < prev.leastSwaps) {
+            prev.leastSwaps = soloState.swaps;
+            soloState.newLeastSwaps = true;
+          }
+          all[key] = prev;
+          saveRecords(all);
+        }
+      }
+      renderSolo();
+    }
+
+    function renderSolo() {
+      const s = soloState;
+      const rec = getRecordFor(s.mode, s.numBaskets);
+
+      el.roomCodeTag.textContent = '1P SOLO';
+      el.roomCodeTag.className = 'tag solo';
+      el.modeTag.textContent = s.mode === 'labeled' ? 'Labeled' : 'Classic';
+      el.mySwaps.textContent = s.swaps;
+
+      el.soloClockWrap.classList.remove('hidden');
+      el.soloRestartBtn.classList.remove('hidden');
+      el.raceStrip.classList.add('hidden');
+      el.soloStrip.classList.remove('hidden');
+
+      el.soloBestTime.textContent = formatTime(rec.bestTimeMs);
+      el.soloLeastSwaps.textContent = rec.leastSwaps !== null ? `${rec.leastSwaps} swaps` : '--';
+
+      if (s.won) {
+        el.winnerActions.classList.remove('hidden');
+        el.soloAgainBtn.classList.remove('hidden');
+        el.rematchBtn.classList.add('hidden');
+        el.backLobbyBtn.classList.add('hidden');
+
+        const badges = [];
+        if (s.newBestTime) badges.push('🏆 NEW BEST TIME');
+        if (s.newLeastSwaps) badges.push('⚡ NEW LEAST SWAPS');
+        const extra = badges.length ? ` — ${badges.join(' & ')}!` : '';
+
+        el.statusMsg.textContent = `🎉 Sorted all ${s.numBaskets} in ${formatTime(s.elapsedMs)} & ${s.swaps} swaps${extra}`;
+        el.statusMsg.className = 'status-msg win';
+      } else {
+        el.winnerActions.classList.add('hidden');
+        if (s.pendingSwap) {
+          el.statusMsg.textContent = `Tap 1 item in the Center Pile ↑ for Basket #${s.openBasket + 1}`;
+          el.statusMsg.className = 'status-msg warn';
+        } else if (s.openBasket !== null) {
+          el.statusMsg.textContent = `Basket #${s.openBasket + 1} open — tap an item to swap out`;
+          el.statusMsg.className = 'status-msg';
+        } else {
+          el.statusMsg.textContent = s.timerStarted
+            ? 'Tap any basket square below to peek inside!'
+            : 'Tap any basket square below to start the clock!';
+          el.statusMsg.className = 'status-msg';
+        }
+      }
+
+      el.centerTitle.textContent = '🧺 Center Swap Pile';
+      renderBoardShared({
+        mode: s.mode,
+        numBaskets: s.numBaskets,
+        center: s.center,
+        baskets: s.baskets,
+        openBasket: s.openBasket,
+        pendingSwap: s.pendingSwap,
+        finished: s.won,
+        onPickCenter: soloPickFromCenter,
+        onDropBasket: soloDropToCenter,
+        onOpenBasket: soloOpenBasket
+      });
+    }
+
+    // --- SHARED BOARD RENDERER (Used by both Solo & Online) ---
+    function createItemTile(item, clickable, onClick) {
+      const info = getItemInfo(item.type);
+      const tile = document.createElement('div');
+      tile.className = `item-tile ${info.themeClass}` + (clickable ? ' clickable' : '');
+      if (clickable && onClick) {
+        tile.addEventListener('click', onClick);
+      }
+      tile.innerHTML = `
+        <div class="emoji">${info.emoji}</div>
+        <div class="label">${info.name}</div>
+      `;
+      return tile;
+    }
+
+    function renderBoardShared({
+      mode,
+      numBaskets,
+      center,
+      baskets,
+      openBasket,
+      pendingSwap,
+      finished,
+      onPickCenter,
+      onDropBasket,
+      onOpenBasket
+    }) {
+      // Sticky Center Pile
+      const canPickCenter = !finished && pendingSwap;
+      el.centerBin.classList.toggle('pick-ready', canPickCenter);
+      el.centerHint.textContent = canPickCenter ? 'TAP 1 TO TAKE' : `${center.length} items`;
+      el.centerCards.innerHTML = '';
+
+      center.forEach((item) => {
+        el.centerCards.appendChild(
+          createItemTile(item, canPickCenter, () => onPickCenter(item.uid))
+        );
+      });
+
+      // Open Basket Tray
+      const openObj = openBasket !== null ? baskets[openBasket] : null;
+      el.openTray.innerHTML = '';
+
+      if (openObj && openObj.items) {
+        el.openTray.className = 'open-tray';
+        const labelInfo = getItemInfo(openObj.labelType);
+        const targetText = mode === 'labeled'
+          ? `Target: ${labelInfo.emoji} ${labelInfo.name}`
+          : 'Match 4 identical';
+
+        const header = document.createElement('div');
+        header.className = 'zone-label';
+        header.innerHTML = `
+          <span>🤖 Open: Basket #${openBasket + 1}</span>
+          <span>${pendingSwap ? 'Pick from center ↑' : targetText}</span>
+        `;
+        el.openTray.appendChild(header);
+
+        const row = document.createElement('div');
+        row.className = 'cards-row';
+        const canDrop = !finished && !pendingSwap;
+
+        openObj.items.forEach((item) => {
+          row.appendChild(
+            createItemTile(item, canDrop, () => onDropBasket(item.uid))
+          );
+        });
+        el.openTray.appendChild(row);
+      } else {
+        el.openTray.className = 'open-tray empty';
+        el.openTray.textContent = finished
+          ? 'All done!'
+          : '🤖 Tap a basket square below to open it';
+      }
+
+      // Compact Basket Squares
+      el.basketsGrid.className = `baskets-grid count-${numBaskets}`;
+      el.basketsGrid.innerHTML = '';
+
+      baskets.forEach((basket, bIdx) => {
+        const isOpen = openBasket === bIdx;
+        const sq = document.createElement('button');
+        sq.type = 'button';
+        sq.className = 'basket-sq';
+
+        if (basket.completed) sq.classList.add('completed');
+        else if (isOpen) sq.classList.add('open');
+        else if (pendingSwap) sq.classList.add('locked');
+
+        const canOpen = !finished && !basket.completed && !isOpen && !pendingSwap;
+        if (canOpen) {
+          sq.addEventListener('click', () => onOpenBasket(bIdx));
+        }
+
+        const labelInfo = getItemInfo(basket.labelType);
+        let icon = '🧺';
+        let sub = 'Open';
+
+        if (basket.completed) {
+          const doneType = basket.items && basket.items[0] ? getItemInfo(basket.items[0].type) : labelInfo;
+          icon = '✅';
+          sub = doneType ? `${doneType.emoji} ${doneType.name}` : 'Done';
+        } else if (isOpen) {
+          icon = '🤖';
+          sub = 'Here';
+        } else if (mode === 'labeled') {
+          icon = labelInfo.emoji;
+          sub = labelInfo.name;
+        }
+
+        sq.innerHTML = `
+          <span class="sq-num">#${bIdx + 1}</span>
+          <span class="sq-icon">${icon}</span>
+          <span class="sq-sub">${sub}</span>
+        `;
+        el.basketsGrid.appendChild(sq);
+      });
+    }
+
+    // --- LOBBY & ONLINE EVENTS ---
+    el.soloModeSelect.addEventListener('change', renderLobbyPBs);
+    el.soloSizeSelect.addEventListener('change', renderLobbyPBs);
+    el.playSoloBtn.addEventListener('click', startSoloGame);
+    el.soloAgainBtn.addEventListener('click', startSoloGame);
+    el.soloRestartBtn.addEventListener('click', startSoloGame);
+
+    el.clearPbBtn.addEventListener('click', () => {
+      saveRecords({});
+      renderLobbyPBs();
+      showToast('Personal bests cleared.');
+    });
+
     el.createBtn.addEventListener('click', () => {
+      isSoloMode = false;
       const name = el.playerNameInput.value.trim() || 'Oliver';
       const mode = el.modeSelect.value;
       const numBaskets = parseInt(el.sizeSelect.value, 10);
@@ -611,6 +1082,7 @@
     function joinRoom() {
       const code = el.roomCodeInput.value.trim().toUpperCase();
       if (code.length !== 4) return showToast('Enter a 4-letter room code.', true);
+      isSoloMode = false;
       const name = el.playerNameInput.value.trim() || 'Player';
       socket.emit('joinRoom', { code, name });
     }
@@ -633,14 +1105,15 @@
     el.startGameBtn.addEventListener('click', () => socket.emit('startGame'));
     el.rematchBtn.addEventListener('click', () => socket.emit('rematch'));
     el.backLobbyBtn.addEventListener('click', () => socket.emit('backToLobby'));
-    el.leaveWaitBtn.addEventListener('click', leaveRoom);
-    el.leaveGameBtn.addEventListener('click', leaveRoom);
-    el.leaveWinBtn.addEventListener('click', leaveRoom);
+    el.leaveWaitBtn.addEventListener('click', leaveToLobby);
+    el.leaveGameBtn.addEventListener('click', leaveToLobby);
+    el.leaveWinBtn.addEventListener('click', leaveToLobby);
 
     socket.on('errorMsg', (msg) => showToast(msg, true));
     socket.on('infoMsg', (msg) => showToast(msg, false));
 
     socket.on('gameState', (state) => {
+      if (isSoloMode) return;
       currentState = state;
       if (!state.started) {
         renderWaiting(state);
@@ -648,7 +1121,7 @@
         return;
       }
       showView('game');
-      renderGame(state);
+      renderOnlineGame(state);
     });
 
     function renderWaiting(state) {
@@ -679,26 +1152,17 @@
       }
     }
 
-    function createItemTile(item, clickable, onClick) {
-      const info = getItemInfo(item.type);
-      const tile = document.createElement('div');
-      tile.className = `item-tile ${info.themeClass}` + (clickable ? ' clickable' : '');
-      if (clickable && onClick) {
-        tile.addEventListener('click', onClick);
-      }
-      tile.innerHTML = `
-        <div class="emoji">${info.emoji}</div>
-        <div class="label">${info.name}</div>
-      `;
-      return tile;
-    }
-
-    function renderGame(state) {
+    function renderOnlineGame(state) {
       el.roomCodeTag.textContent = state.code;
+      el.roomCodeTag.className = 'tag code';
       el.modeTag.textContent = state.mode === 'labeled' ? 'Labeled' : 'Classic';
       el.mySwaps.textContent = state.you.swaps;
 
-      // Live Race Strip (all 2-8 players sorted by completed baskets)
+      el.soloClockWrap.classList.add('hidden');
+      el.soloRestartBtn.classList.add('hidden');
+      el.soloStrip.classList.add('hidden');
+      el.raceStrip.classList.remove('hidden');
+
       const sorted = [...state.players].sort((a, b) => b.completedCount - a.completedCount);
       const topScore = sorted[0]?.completedCount || 0;
       el.raceStrip.innerHTML = '';
@@ -715,9 +1179,9 @@
         el.raceStrip.appendChild(pill);
       });
 
-      // Status & Winner Actions
       if (state.winner !== null) {
         el.winnerActions.classList.remove('hidden');
+        el.soloAgainBtn.classList.add('hidden');
         el.rematchBtn.classList.toggle('hidden', !state.you.isHost);
         el.backLobbyBtn.classList.toggle('hidden', !state.you.isHost);
 
@@ -742,104 +1206,22 @@
         }
       }
 
-      // Sticky Shared Center Pile
-      const canPickCenter = state.winner === null && state.you.pendingSwap;
-      el.centerBin.classList.toggle('pick-ready', canPickCenter);
-      el.centerHint.textContent = canPickCenter ? 'TAP 1 TO TAKE' : `${state.center.length} items`;
-      el.centerCards.innerHTML = '';
-
-      state.center.forEach((item) => {
-        el.centerCards.appendChild(
-          createItemTile(item, canPickCenter, () => {
-            socket.emit('pickFromCenter', { itemUid: item.uid });
-          })
-        );
-      });
-
-      // Open Basket Tray
-      const openIdx = state.you.openBasket;
-      const openBasket = openIdx !== null ? state.you.baskets[openIdx] : null;
-      el.openTray.innerHTML = '';
-
-      if (openBasket && openBasket.items) {
-        el.openTray.className = 'open-tray';
-        const labelInfo = getItemInfo(openBasket.labelType);
-        const targetText = state.mode === 'labeled'
-          ? `Target: ${labelInfo.emoji} ${labelInfo.name}`
-          : 'Match 4 identical';
-
-        const header = document.createElement('div');
-        header.className = 'zone-label';
-        header.innerHTML = `
-          <span>🤖 Open: Basket #${openIdx + 1}</span>
-          <span>${state.you.pendingSwap ? 'Pick from center ↑' : targetText}</span>
-        `;
-        el.openTray.appendChild(header);
-
-        const row = document.createElement('div');
-        row.className = 'cards-row';
-        const canDrop = state.winner === null && !state.you.pendingSwap;
-
-        openBasket.items.forEach((item) => {
-          row.appendChild(
-            createItemTile(item, canDrop, () => {
-              socket.emit('dropToCenter', { itemUid: item.uid });
-            })
-          );
-        });
-        el.openTray.appendChild(row);
-      } else {
-        el.openTray.className = 'open-tray empty';
-        el.openTray.textContent = state.winner !== null
-          ? (state.you.isHost ? 'Round over! Tap Quick Rematch or Add Players.' : 'Round over! Waiting for host...')
-          : '🤖 Tap a basket square below to open it';
-      }
-
-      // Compact Basket Squares
-      el.basketsGrid.className = `baskets-grid count-${state.numBaskets}`;
-      el.basketsGrid.innerHTML = '';
-
-      state.you.baskets.forEach((basket, bIdx) => {
-        const isOpen = state.you.openBasket === bIdx;
-        const sq = document.createElement('button');
-        sq.type = 'button';
-        sq.className = 'basket-sq';
-
-        if (basket.completed) sq.classList.add('completed');
-        else if (isOpen) sq.classList.add('open');
-        else if (state.you.pendingSwap) sq.classList.add('locked');
-
-        const canOpen = state.winner === null && !basket.completed && !isOpen && !state.you.pendingSwap;
-        if (canOpen) {
-          sq.addEventListener('click', () => {
-            socket.emit('openBasket', { basketIdx: bIdx });
-          });
-        }
-
-        const labelInfo = getItemInfo(basket.labelType);
-        let icon = '🧺';
-        let sub = 'Open';
-
-        if (basket.completed) {
-          const doneType = basket.items && basket.items[0] ? getItemInfo(basket.items[0].type) : labelInfo;
-          icon = '✅';
-          sub = doneType ? `${doneType.emoji} ${doneType.name}` : 'Done';
-        } else if (isOpen) {
-          icon = '🤖';
-          sub = 'Here';
-        } else if (state.mode === 'labeled') {
-          icon = labelInfo.emoji;
-          sub = labelInfo.name;
-        }
-
-        sq.innerHTML = `
-          <span class="sq-num">#${bIdx + 1}</span>
-          <span class="sq-icon">${icon}</span>
-          <span class="sq-sub">${sub}</span>
-        `;
-        el.basketsGrid.appendChild(sq);
+      el.centerTitle.textContent = '🧺 Shared Center Pile';
+      renderBoardShared({
+        mode: state.mode,
+        numBaskets: state.numBaskets,
+        center: state.center,
+        baskets: state.you.baskets,
+        openBasket: state.you.openBasket,
+        pendingSwap: state.you.pendingSwap,
+        finished: state.winner !== null,
+        onPickCenter: (uid) => socket.emit('pickFromCenter', { itemUid: uid }),
+        onDropBasket: (uid) => socket.emit('dropToCenter', { itemUid: uid }),
+        onOpenBasket: (bIdx) => socket.emit('openBasket', { basketIdx: bIdx })
       });
     }
+
+    renderLobbyPBs();
   </script>
 </body>
 </html>
